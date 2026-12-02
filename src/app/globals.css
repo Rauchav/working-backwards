@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Platform base theme (neutral, not tied to any idea).
+   A venture can override --primary / --brand-accent / --font-sans inline on its layout wrapper. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-nunito);
+  --font-heading: var(--font-nunito);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Brand palette */
+  --color-navy: var(--primary);
+  --color-blue: #1b4487;
+  --color-gold: var(--brand-accent);
+  --color-orange: #e86300;
+  --color-green: #048943;
+  --color-red: #da1200;
+  --color-slate: #6b7a99;
+  --color-canvas: #f4f7fc;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --primary: #002356;
+  --primary-foreground: #ffffff;
+  --brand-accent: #e2a90b;
+  --background: #f4f7fc;
+  --foreground: #0f1b33;
+  --card: #ffffff;
+  --card-foreground: #0f1b33;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b33;
+  --secondary: #e6ecf7;
+  --secondary-foreground: #002356;
+  --muted: #eef2f9;
+  --muted-foreground: #4f5d7a; /* darker than #6B7A99 to pass AA on light bg */
+  --accent: #e6ecf7;
+  --accent-foreground: #002356;
+  --destructive: #da1200;
+  --border: #d5ddec;
+  --input: #c3cee3;
+  --ring: #1b4487;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
