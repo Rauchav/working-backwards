@@ -1,0 +1,74 @@
+// Loads a phase's questions/answers/participants and writes deterministic consolidation proposals.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildAgenda, consolidateQuestion, gateReadiness, proposeTasks, REVIEW_CHECKLIST, type CAnswer, type CPerson, type CQuestion, type CRow } from "@/lib/consolidate";
+
+export type PhaseData = {
+  versionId: string; round: number; questions: CQuestion[]; people: CPerson[]; answers: CAnswer[];
+  blocks: { id: string; block_type: string; title: string; config: Record<string, unknown> }[];
+  blockResponses: { block_id: string; user_id: string; data: Record<string, unknown> }[];
+};
+
+/** `db` must be able to read the answers (Consolidator while consolidating, members once published, or service role). */
+export async function loadPhaseData(db: SupabaseClient, ventureId: string, phase: number, round?: number): Promise<PhaseData> {
+  const [{ data: v }, { data: ph }] = await Promise.all([
+    db.from("ventures").select("content_version_id").eq("id", ventureId).single(),
+    db.from("venture_phases").select("round, round_question_ids").eq("venture_id", ventureId).eq("phase_number", phase).single(),
+  ]);
+  const r = round ?? ph!.round;
+  const ids = r === ph!.round ? ph!.round_question_ids : null;
+  const [{ data: qs }, { data: members }, { data: answers }, { data: blocks }, { data: br }] = await Promise.all([
+    db.from("content_questions").select("id, prompt, section, position").eq("version_id", v!.content_version_id).eq("phase_number", phase).order("position"),
+    db.from("venture_members").select("user_id, full_name").eq("venture_id", ventureId).eq("status", "active").not("committed_at", "is", null).order("created_at"),
+    db.from("answers").select("question_id, user_id, body, tag, evidence, pending_data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
+    db.from("content_blocks").select("id, block_type, title, config").eq("version_id", v!.content_version_id).eq("phase_number", phase).order("position"),
+    db.from("block_responses").select("block_id, user_id, data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
+  ]);
+  const submitted = (answers ?? []).filter((a) => a.submitted_at); // drafts of non-submitted people never count
+  return {
+    versionId: v!.content_version_id,
+    round: r,
+    questions: (qs ?? []).filter((q) => !ids || ids.includes(q.id)),
+    people: (members ?? []).map((m) => ({ user_id: m.user_id, name: m.full_name ?? "Participante" })),
+    answers: submitted as CAnswer[],
+    blocks: r === 1 ? blocks ?? [] : [],
+    blockResponses: (br ?? []).filter((b) => b.submitted_at),
+  };
+}
+
+export function computeDeterministic(d: PhaseData, phase: number) {
+  const rows: CRow[] = d.questions.map((q) => consolidateQuestion(q, d.people, d.answers));
+  return {
+    rows,
+    agenda: buildAgenda(phase, d.questions, rows),
+    tasks: proposeTasks(d.questions, rows, d.answers),
+    readiness: gateReadiness(rows),
+  };
+}
+
+/** Writes proposals (source 'auto' or 'claude'). Never overwrites rows a person already confirmed. */
+export async function writeProposals(
+  db: SupabaseClient, ventureId: string, phase: number, round: number, source: "auto" | "claude",
+  out: ReturnType<typeof computeDeterministic> & { coherence?: unknown[] },
+) {
+  const { data: confirmed } = await db.from("consolidation_rows").select("question_id").eq("venture_id", ventureId)
+    .eq("phase_number", phase).eq("round", round).not("confirmed_by", "is", null);
+  const keep = new Set((confirmed ?? []).map((c) => c.question_id));
+  const rows = out.rows.filter((r) => !keep.has(r.question_id)).map((r) => ({ ...r, venture_id: ventureId, phase_number: phase, round, source }));
+  if (rows.length) {
+    const { error } = await db.from("consolidation_rows").upsert(rows, { onConflict: "question_id,round" });
+    if (error) throw new Error(error.message);
+  }
+  const docs = [
+    { kind: "agenda", data: { items: out.agenda } },
+    { kind: "proposed_tasks", data: { items: out.tasks } },
+    { kind: "gate_readiness", data: { status: out.readiness } },
+    { kind: "coherence", data: { items: out.coherence ?? [] } },
+  ];
+  const { data: existing } = await db.from("consolidated_docs").select("kind").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round).eq("kind", "review_checklist");
+  if (!existing?.length) docs.push({ kind: "review_checklist", data: { items: REVIEW_CHECKLIST.map((label) => ({ label, done: false })) } as never });
+  const { error } = await db.from("consolidated_docs").upsert(
+    docs.map((d) => ({ ...d, venture_id: ventureId, phase_number: phase, round, source, updated_at: new Date().toISOString() })),
+    { onConflict: "venture_id,phase_number,round,kind" },
+  );
+  if (error) throw new Error(error.message);
+}

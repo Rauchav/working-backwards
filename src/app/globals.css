@@ -77,3 +77,8 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  body > div > header, nav, footer, .print\:hidden { display: none !important; }
+  body { background: #fff; }
+}

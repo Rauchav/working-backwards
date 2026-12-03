@@ -90,4 +90,75 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
     await p.getByRole("button", { name: "Sí, enviar" }).click();
     await expect(p.getByText("✔ Enviaste tus respuestas")).toBeVisible();
   }
+
+  const faci = people["Facilitador"], socio = people["Socio"];
+
+  // ── Preparation: consolidate with Claude (mock), publish, meeting, close (no gate items) ──
+  await owner.goto(`/i/${ventureId}/fase/0/panel`);
+  await owner.getByRole("button", { name: "Consolidar con Claude" }).click();
+  await expect(owner.getByText("Revisión en orden")).toBeVisible({ timeout: 60_000 });
+  await expect(owner.getByText(/modo simulado/)).toBeVisible();
+  for (const box of await owner.getByRole("region", { name: /Revisión en orden/ }).getByRole("checkbox").all()) { await box.check(); await owner.waitForTimeout(300); }
+  await owner.getByRole("button", { name: "Publicar matriz" }).click();
+  await owner.getByRole("textbox").last().fill("PUBLICAR");
+  await owner.getByRole("button", { name: "Publicar matriz" }).click();
+  await expect(owner.getByText("Puerta y cierre")).toBeVisible();
+
+  await faci.goto(`/i/${ventureId}/fase/0/reunion`);
+  await expect(faci.getByRole("heading", { name: /Agenda/ })).toBeVisible();
+  await faci.getByRole("button", { name: "Decisión" }).first().click();
+  await faci.getByLabel("Acuerdo o decisión registrada").fill("Acordamos revisar los documentos en la Fase 1.");
+  await faci.getByRole("button", { name: "Registrar acuerdo" }).click();
+  await expect(faci.getByText("✔ Guardado")).toBeVisible();
+  await faci.screenshot({ path: "test-results/reunion.png", fullPage: true });
+
+  await owner.goto(`/i/${ventureId}/fase/0/panel`);
+  await owner.getByRole("button", { name: "Cerrar Preparación" }).click();
+  await expect(owner.getByText(/Estado: cerrada/)).toBeVisible();
+  await owner.goto(`/i/${ventureId}`);
+  await expect(owner.getByText(/Responde la Fase 1/)).toBeVisible();
+
+  // ── Phase 1: blind rule, fill everyone, manual consolidation, gate ──
+  await owner.goto(`/i/${ventureId}/fase/1/panel`);
+  await owner.getByRole("button", { name: "Rellenar y enviar a todos con ejemplos" }).click();
+  await expect(owner.getByText("✔ Enviado").first()).toBeVisible();
+  await faci.goto(`/i/${ventureId}/fase/1/matriz`);
+  await expect(faci.getByText(/aún no está publicada/)).toBeVisible(); // blind before publishing
+  await socio.goto(`/i/${ventureId}/fase/1/panel`);
+  await expect(socio).toHaveURL(/\/matriz$/); // a Socio has no panel
+
+  await owner.reload();
+  await owner.getByRole("button", { name: "Consolidar sin IA" }).click();
+  await expect(owner.getByText("Revisión en orden")).toBeVisible();
+  await owner.getByRole("button", { name: "Publicar matriz" }).click();
+  await owner.getByRole("textbox").last().fill("PUBLICAR");
+  await owner.getByRole("button", { name: "Publicar matriz" }).click();
+  await expect(owner.getByText("Puerta y cierre")).toBeVisible();
+
+  for (const [p, accept] of [[owner, true], [faci, true], [socio, false]] as const) {
+    await p.goto(`/i/${ventureId}/fase/1/matriz`);
+    const items = p.locator("#puerta li");
+    const n = await items.count();
+    for (let i = 0; i < n; i++) {
+      if (accept) await items.nth(i).getByRole("button", { name: "☑ Acepto" }).click();
+      else { await items.nth(i).getByRole("textbox").fill("Falta validar con clientes"); await items.nth(i).getByRole("button", { name: "☐ No acepto aún" }).click(); }
+      await p.waitForTimeout(400);
+    }
+  }
+  await socio.screenshot({ path: "test-results/matriz.png", fullPage: true });
+  await owner.goto(`/i/${ventureId}/fase/1/panel`);
+  await owner.getByRole("button", { name: "Cerrar Fase 1" }).click();
+  await expect(owner.getByText(/Aún no todos aceptaron/)).toBeVisible();
+
+  await socio.goto(`/i/${ventureId}/fase/1/matriz`);
+  const items = socio.locator("#puerta li");
+  for (let i = 0; i < (await items.count()); i++) { await items.nth(i).getByRole("button", { name: "☑ Acepto" }).click(); await socio.waitForTimeout(400); }
+  await expect(socio.locator("#puerta").getByText(/falta \(/)).toHaveCount(0);
+  await owner.reload();
+  await owner.getByRole("button", { name: "Cerrar Fase 1" }).click();
+  await expect(owner.getByText(/Estado: cerrada/)).toBeVisible();
+  await owner.goto(`/i/${ventureId}`);
+  await expect(owner.getByText(/Responde la Fase 2/)).toBeVisible();
+  await owner.goto(`/i/${ventureId}/fase/1/acta`);
+  await expect(owner.getByRole("heading", { name: /Fase 1/ })).toBeVisible();
 });

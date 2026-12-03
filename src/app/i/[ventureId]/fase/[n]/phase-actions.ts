@@ -1,0 +1,196 @@
+"use server";
+// Consolidation, matrix, meeting, gate and task actions. Permissions: RLS + SQL functions (as the signed-in user).
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { friendly, type ActionResult } from "@/lib/action-result";
+import { notify } from "@/lib/notify";
+import { computeDeterministic, loadPhaseData, writeProposals } from "@/lib/phase-data";
+import { fmtDate } from "@/lib/venture";
+import { PHASES, type ConsolidationState } from "@/method/blueprint";
+
+async function ctx(ventureId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: role } = await supabase.rpc("my_role", { v: ventureId });
+  return { supabase, user: user!, role: role as string | null };
+}
+const refresh = (ventureId: string) => revalidatePath(`/i/${ventureId}`, "layout");
+
+export async function remind(ventureId: string, phase: number): Promise<ActionResult> {
+  const { supabase, role } = await ctx(ventureId);
+  if (role !== "consolidator") return { ok: false, error: "Solo el Consolidador puede recordar." };
+  const { data } = await supabase.rpc("phase_progress", { v: ventureId, p: phase });
+  const missing = ((data ?? []) as { user_id: string; submitted: boolean }[]).filter((m) => !m.submitted).map((m) => m.user_id);
+  if (!missing.length) return { ok: false, error: "Todos ya enviaron." };
+  const { data: ph } = await supabase.from("venture_phases").select("due_at").eq("venture_id", ventureId).eq("phase_number", phase).single();
+  const hours = ph?.due_at ? Math.max(0, Math.round((Date.parse(ph.due_at) - Date.now()) / 3600_000)) : 0;
+  await notify.toUsers(ventureId, missing, "reminder", { phase, hours }, `/fase/${phase}`);
+  return { ok: true, data: missing.length };
+}
+
+export async function reopenSubmission(ventureId: string, phase: number, userId: string, reason?: string): Promise<ActionResult> {
+  const { supabase } = await ctx(ventureId);
+  const { error } = await supabase.rpc("reopen_submission", { v: ventureId, p: phase, who: userId, reason: reason ?? "" });
+  refresh(ventureId);
+  return friendly(error);
+}
+
+/** Consolidation without AI: start (if open), compute deterministically, write proposals. */
+export async function consolidateManual(ventureId: string, phase: number): Promise<ActionResult> {
+  const { supabase, role } = await ctx(ventureId);
+  if (role !== "consolidator") return { ok: false, error: "Solo el Consolidador puede consolidar." };
+  const { data: ph } = await supabase.from("venture_phases").select("status").eq("venture_id", ventureId).eq("phase_number", phase).single();
+  if (ph?.status === "open") {
+    const { error } = await supabase.rpc("start_consolidation", { v: ventureId, p: phase });
+    if (error) return friendly(error);
+  }
+  try {
+    const d = await loadPhaseData(supabase, ventureId, phase);
+    await writeProposals(supabase, ventureId, phase, d.round, "auto", computeDeterministic(d, phase));
+  } catch (e) {
+    console.error("consolidateManual", (e as Error).message);
+    return { ok: false, error: "No se pudo guardar la consolidación." };
+  }
+  refresh(ventureId);
+  return { ok: true };
+}
+
+export async function confirmRow(ventureId: string, rowId: string, patch: { status?: ConsolidationState; difference_kind?: "dato" | "decision" | null; agreement?: string | null }): Promise<ActionResult> {
+  const { supabase, user } = await ctx(ventureId);
+  const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => ["status", "difference_kind", "agreement"].includes(k)));
+  const { data, error } = await supabase.from("consolidation_rows").update({ ...clean, confirmed_by: user.id, confirmed_at: new Date().toISOString() })
+    .eq("id", rowId).eq("venture_id", ventureId).select("id");
+  if (!error && !data?.length) return { ok: false, error: "No tienes permiso para editar en esta etapa." };
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function toggleChecklist(ventureId: string, phase: number, round: number, index: number, done: boolean): Promise<ActionResult> {
+  const { supabase, user } = await ctx(ventureId);
+  const { data: doc } = await supabase.from("consolidated_docs").select("id, data").eq("venture_id", ventureId)
+    .eq("phase_number", phase).eq("round", round).eq("kind", "review_checklist").single();
+  if (!doc) return { ok: false, error: "Primero consolida." };
+  const items = (doc.data.items as { label: string; done: boolean }[]).map((it, i) => (i === index ? { ...it, done } : it));
+  const { error } = await supabase.from("consolidated_docs").update({ data: { items }, confirmed_by: user.id, confirmed_at: new Date().toISOString() }).eq("id", doc.id);
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function publishMatrix(ventureId: string, phase: number): Promise<ActionResult> {
+  const { supabase } = await ctx(ventureId);
+  const { error } = await supabase.rpc("publish_matrix", { v: ventureId, p: phase });
+  if (!error) {
+    const { data: ph } = await supabase.from("venture_phases").select("meeting_at").eq("venture_id", ventureId).eq("phase_number", phase).single();
+    const { data: v } = await supabase.from("ventures").select("video_link").eq("id", ventureId).single();
+    await notify.toAll(ventureId, "matrix_published", { phase, meeting: ph?.meeting_at ? fmtDate(ph.meeting_at, "UTC") + " UTC" : "", video: v?.video_link ?? "" }, `/fase/${phase}/matriz`);
+  }
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function closePhase(ventureId: string, phase: number, reason?: string): Promise<ActionResult> {
+  const { supabase } = await ctx(ventureId);
+  const { error } = await supabase.rpc("close_phase", { v: ventureId, p: phase, force_reason: reason || null });
+  if (!error) {
+    const next = phase < 5 ? phase + 1 : undefined;
+    await notify.toAll(ventureId, "phase_closed", { phase, next });
+    if (next !== undefined) await notify.toAll(ventureId, "phase_opened", { phase: next }, `/fase/${next}`);
+  }
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function newRound(ventureId: string, phase: number, questionIds: string[], dueIso: string): Promise<ActionResult> {
+  if (!questionIds.length) return { ok: false, error: "Elige al menos una pregunta pendiente." };
+  if (!dueIso || Date.parse(dueIso) < Date.now()) return { ok: false, error: "Elige una fecha límite futura." };
+  const { supabase } = await ctx(ventureId);
+  const { error } = await supabase.rpc("new_round", { v: ventureId, p: phase, question_ids: questionIds, due: dueIso });
+  if (!error) await notify.toAll(ventureId, "phase_opened", { phase }, `/fase/${phase}`);
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function vote(ventureId: string, phase: number, round: number, gateItemId: string, accepted: boolean, comment = ""): Promise<ActionResult> {
+  const { supabase, user } = await ctx(ventureId);
+  if (!accepted && !comment.trim()) return { ok: false, error: "Si no aceptas, escribe qué falta." };
+  const { error } = await supabase.from("gate_votes").upsert(
+    { venture_id: ventureId, phase_number: phase, round, gate_item_id: gateItemId, user_id: user.id, accepted, comment: comment.trim(), updated_at: new Date().toISOString() },
+    { onConflict: "gate_item_id,user_id,round" },
+  );
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function toggleStar(ventureId: string, phase: number, round: number, questionId: string, on: boolean): Promise<ActionResult> {
+  const { supabase, user } = await ctx(ventureId);
+  if (on) {
+    const { count } = await supabase.from("matrix_stars").select("*", { count: "exact", head: true })
+      .eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round).eq("user_id", user.id);
+    if ((count ?? 0) >= 3) return { ok: false, error: "Máximo 3 estrellas: elige los puntos más importantes." };
+    const { error } = await supabase.from("matrix_stars").insert({ venture_id: ventureId, phase_number: phase, round, question_id: questionId, user_id: user.id });
+    refresh(ventureId);
+    return friendly(error);
+  }
+  const { error } = await supabase.from("matrix_stars").delete().eq("question_id", questionId).eq("user_id", user.id).eq("round", round);
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function createTask(ventureId: string, t: {
+  phase: number | null; title: string; detail?: string; assignee_member_id?: string | null; assignee_text?: string | null;
+  due_date?: string | null; question_id?: string | null; source?: "human" | "auto" | "claude";
+}): Promise<ActionResult> {
+  if (!t.title.trim()) return { ok: false, error: "Escribe el título de la tarea." };
+  const { supabase, user } = await ctx(ventureId);
+  const { error } = await supabase.from("tasks").insert({
+    venture_id: ventureId, phase_number: t.phase, title: t.title.trim(), detail: t.detail ?? "",
+    assignee_member_id: t.assignee_member_id || null, assignee_text: t.assignee_text?.trim() || null,
+    due_date: t.due_date || null, question_id: t.question_id ?? null, source: t.source ?? "human",
+    confirmed_by: user.id, created_by: user.id,
+  });
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function updateTask(ventureId: string, id: string, patch: Record<string, unknown>): Promise<ActionResult> {
+  const allowed = ["status", "evidence_url", "evidence_path", "assignee_member_id", "assignee_text", "due_date", "title", "detail"];
+  const { supabase, user } = await ctx(ventureId);
+  const clean: Record<string, unknown> = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
+  if (clean.status === "done") {
+    const { data: t } = await supabase.from("tasks").select("evidence_url, evidence_path").eq("id", id).single();
+    if (!(clean.evidence_url || clean.evidence_path || t?.evidence_url || t?.evidence_path))
+      return { ok: false, error: "Para marcarla hecha agrega un enlace o archivo como evidencia." };
+  }
+  if (clean.status === "verified") clean.verified_by = user.id;
+  const { data, error } = await supabase.from("tasks").update({ ...clean, updated_at: new Date().toISOString() }).eq("id", id).eq("venture_id", ventureId).select("id");
+  if (!error && !data?.length) return { ok: false, error: "No puedes editar esta tarea." };
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function recordDecision(ventureId: string, decision: string, plan: string): Promise<ActionResult> {
+  if (!plan.trim()) return { ok: false, error: "Escribe el plan de los próximos 7 días." };
+  const { supabase } = await ctx(ventureId);
+  const { error } = await supabase.rpc("record_decision", { v: ventureId, d: decision, plan: { text: plan.trim() } });
+  if (!error) await notify.toAll(ventureId, "phase_closed", { phase: 5 });
+  refresh(ventureId);
+  return friendly(error);
+}
+
+export async function sendMeetingSummary(ventureId: string, phase: number, round: number): Promise<ActionResult> {
+  const { supabase, role } = await ctx(ventureId);
+  if (role !== "consolidator" && role !== "facilitator") return { ok: false, error: "Solo Consolidador o Facilitador." };
+  const [{ data: rows }, { data: tasks }] = await Promise.all([
+    supabase.from("consolidation_rows").select("agreement, content_questions(prompt)").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round).not("agreement", "is", null),
+    supabase.from("tasks").select("title, due_date, assignee_text, venture_members(full_name)").eq("venture_id", ventureId).eq("phase_number", phase),
+  ]);
+  const lines = [
+    `Resumen de ${PHASES[phase].title}.`,
+    "Acuerdos:",
+    ...(rows ?? []).map((r) => `• ${(r.content_questions as unknown as { prompt: string })?.prompt}: ${r.agreement}`),
+    "Tareas:",
+    ...(tasks ?? []).map((t) => `• ${t.title} — ${(t.venture_members as unknown as { full_name: string } | null)?.full_name ?? t.assignee_text ?? "sin responsable"} — ${t.due_date ?? "sin fecha"}`),
+  ];
+  await notify.toAll(ventureId, "meeting_summary", { phase, lines }, `/fase/${phase}/acta`);
+  return { ok: true };
+}

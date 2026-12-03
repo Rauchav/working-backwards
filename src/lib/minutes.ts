@@ -1,0 +1,62 @@
+import "server-only";
+// Data for the phase minutes ("acta") and its CSV / Word exports. Uses the caller's RLS client.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadPhaseData } from "@/lib/phase-data";
+import { CONSOLIDATION_STATES, PHASES, TAGS, type ConsolidationState, type Tag } from "@/method/blueprint";
+
+export async function loadMinutes(db: SupabaseClient, ventureId: string, phase: number) {
+  const [{ data: v }, { data: ph }] = await Promise.all([
+    db.from("ventures").select("name, decision, content_version_id").eq("id", ventureId).single(),
+    db.from("venture_phases").select("*").eq("venture_id", ventureId).eq("phase_number", phase).single(),
+  ]);
+  if (!v || !ph || ph.published_round < 1) return null;
+  const round = ph.published_round;
+  const data = await loadPhaseData(db, ventureId, phase, round);
+  const [{ data: rows }, { data: gates }, { data: votes }, { data: tasks }, { data: decision }] = await Promise.all([
+    db.from("consolidation_rows").select("question_id, status, difference_kind, agreement, confirmed_by").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round),
+    db.from("content_gate_items").select("id, text").eq("version_id", v.content_version_id).eq("phase_number", phase).order("position"),
+    db.from("gate_votes").select("gate_item_id, user_id, accepted, comment").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", ph.round),
+    db.from("tasks").select("title, status, due_date, assignee_text, venture_members(full_name)").eq("venture_id", ventureId).eq("phase_number", phase),
+    db.from("consolidated_docs").select("data").eq("venture_id", ventureId).eq("phase_number", 5).eq("kind", "decision").maybeSingle(),
+  ]);
+  const name = (uid: string) => data.people.find((p) => p.user_id === uid)?.name ?? "";
+  return {
+    idea: v.name, phaseTitle: PHASES[phase].title, round, phase: ph, people: data.people.map((p) => p.name),
+    questions: data.questions.map((q) => {
+      const r = rows?.find((x) => x.question_id === q.id);
+      const state = (r?.status ?? "incompleto") as ConsolidationState;
+      return {
+        prompt: q.prompt, section: q.section, state: CONSOLIDATION_STATES[state].label, kind: r?.difference_kind ?? "", agreement: r?.agreement ?? "",
+        answers: data.people.map((p) => {
+          const a = data.answers.find((x) => x.question_id === q.id && x.user_id === p.user_id);
+          return { name: p.name, body: a?.body ?? "", tag: a?.tag ? `[${a.tag}] ${TAGS[a.tag as Tag].label}` : "", evidence: a?.evidence ?? "", pending: a?.pending_data ?? "" };
+        }),
+      };
+    }),
+    gate: (gates ?? []).map((g) => ({ text: g.text, votes: (votes ?? []).filter((x) => x.gate_item_id === g.id).map((x) => `${name(x.user_id)}: ${x.accepted ? "acepta" : `falta (${x.comment})`}`) })),
+    tasks: (tasks ?? []).map((t) => ({ title: t.title, status: t.status, due: t.due_date ?? "", who: (t.venture_members as unknown as { full_name: string } | null)?.full_name ?? t.assignee_text ?? "" })),
+    decision: phase === 5 ? (decision?.data as { decision?: string; plan?: { text?: string } } | null) : null,
+  };
+}
+export type Minutes = NonNullable<Awaited<ReturnType<typeof loadMinutes>>>;
+
+const csvCell = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
+export function minutesCsv(m: Minutes) {
+  const head = ["Sección", "Pregunta", "Estado", "Tipo de diferencia", "Acuerdo", ...m.people.flatMap((p) => [`${p} · respuesta`, `${p} · etiqueta`, `${p} · fuente`, `${p} · dato pendiente`])];
+  const lines = m.questions.map((q) => [q.section, q.prompt, q.state, q.kind, q.agreement, ...q.answers.flatMap((a) => [a.body, a.tag, a.evidence, a.pending])]);
+  return "﻿" + [head, ...lines].map((r) => r.map(csvCell).join(",")).join("\r\n");
+}
+
+const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** Word opens HTML saved as .doc; no extra dependency needed. */
+export function minutesDoc(m: Minutes) {
+  return `<html><head><meta charset="utf-8"><title>Acta</title></head><body style="font-family:Arial">
+<h1>Acta · ${esc(m.idea)}</h1><h2>${esc(m.phaseTitle)}${m.round > 1 ? ` · ronda ${m.round}` : ""}</h2>
+<p>Participantes: ${esc(m.people.join(", "))}</p>
+${m.decision?.decision ? `<h2>Decisión: ${esc(m.decision.decision)}</h2><p>Plan de 7 días: ${esc(m.decision.plan?.text ?? "")}</p>` : ""}
+<h2>Preguntas</h2><table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Pregunta</th><th>Estado</th><th>Acuerdo</th></tr>
+${m.questions.map((q) => `<tr><td>${esc(q.prompt)}</td><td>${esc(q.state)}${q.kind ? ` (${esc(q.kind)})` : ""}</td><td>${esc(q.agreement)}</td></tr>`).join("")}</table>
+<h2>Puerta</h2><ul>${m.gate.map((g) => `<li>${esc(g.text)}: ${esc(g.votes.join("; ") || "sin votos")}</li>`).join("")}</ul>
+<h2>Tareas</h2><ul>${m.tasks.map((t) => `<li>${esc(t.title)} — ${esc(t.who || "sin responsable")} — ${esc(t.due || "sin fecha")} — ${esc(t.status)}</li>`).join("")}</ul>
+</body></html>`;
+}
