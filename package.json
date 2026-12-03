@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "db:push": "bash scripts/db-push.sh",
     "pack:load": "tsx --env-file=.env.local scripts/pack-load.ts",
-    "pack:export": "tsx --env-file=.env.local scripts/pack-export.ts"
+    "pack:export": "tsx --env-file=.env.local scripts/pack-export.ts",
+    "reset:data": "tsx --env-file=.env.local scripts/reset-data.ts",
+    "seed:demo": "tsx --env-file=.env.local scripts/seed-demo.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

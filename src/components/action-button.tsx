@@ -12,13 +12,15 @@ type Variant = "default" | "outline" | "gold" | "destructive" | "secondary" | "g
  * Calls a (bound) server action and shows the result inline. With `reasonLabel`, asks for a mandatory text first
  * and passes it as the last argument. With `confirmText`, the user must type that text to enable the action.
  */
-export function ActionButton({ action, label, variant = "default", size = "default", reasonLabel, confirmText, done, className }: {
+export function ActionButton({ action, label, variant = "default", size = "default", reasonLabel, confirmText, sendConfirm, done, className }: {
   action: (reason?: string) => Promise<ActionResult>;
   label: string;
   variant?: Variant;
   size?: "default" | "sm" | "lg" | "xl";
   reasonLabel?: string;
   confirmText?: string;
+  /** also pass the typed confirmation text to the action (for server-side re-checks) */
+  sendConfirm?: boolean;
   done?: string;
   className?: string;
 }) {
@@ -32,7 +34,7 @@ export function ActionButton({ action, label, variant = "default", size = "defau
   const run = () =>
     start(async () => {
       setMsg(null);
-      const r = await action(reasonLabel ? text.trim() : undefined);
+      const r = await action(reasonLabel || sendConfirm ? text.trim() : undefined);
       if (r.ok) {
         setAsking(false);
         setText("");

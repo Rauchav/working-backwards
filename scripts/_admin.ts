@@ -33,5 +33,5 @@ export function arg(name: string) {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 export const flag = (name: string) => process.argv.includes(`--${name}`);
-const VALUE_OPTS = ["--owner"];
+const VALUE_OPTS = ["--owner", "--confirm"];
 export const positional = () => process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && !VALUE_OPTS.includes(all[i - 1]));
