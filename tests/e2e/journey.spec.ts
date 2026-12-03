@@ -41,8 +41,10 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   await expect(owner.getByText("Calendario guardado")).toBeVisible();
 
   // two more participants
+  const people: Record<string, import("@playwright/test").Page> = { owner };
   for (const [email, name, role] of [[FACI, "Fabiola Facilitadora", "Facilitador"], [SOCIO, "Samuel Socio", "Socio"]] as const) {
     const p = await loginAs(browser, email, `/unirse/${v!.join_code}`);
+    people[role] = p;
     await p.getByRole("button", { name: "Pedir ingreso" }).click();
     await onboard(p, ventureId, { name, role });
     await p.goto(`/i/${ventureId}`);
@@ -60,4 +62,32 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   await owner.goto(`/i/${ventureId}`);
   await expect(owner.getByText("Responde la Preparación")).toBeVisible();
   await owner.screenshot({ path: "test-results/mapa-consolidador.png", fullPage: true });
+
+  // ── answer wizard: live validations ──
+  await owner.getByRole("link", { name: "Responder ahora" }).click();
+  await owner.getByRole("button", { name: "Empezar" }).click();
+  await owner.getByLabel("Tu respuesta").fill("El ticket promedio es 25");
+  await owner.getByRole("button", { name: /\[C\] Comprobado/ }).click();
+  await owner.getByLabel(/Evidencia o fuente/).fill("Modelo financiero v2");
+  await expect(owner.getByText(/no comprueba nada/)).toBeVisible();
+  await expect(owner.getByText(/Cifra sin unidad/)).toBeVisible();
+  await owner.getByLabel("Tu respuesta").fill("El ticket promedio es 25 USD por pedido");
+  await owner.getByRole("button", { name: /\[H\] Hipótesis/ }).click();
+  await expect(owner.getByText(/exige escribir el dato pendiente/)).toBeVisible();
+  await owner.getByLabel(/Dato pendiente/).fill("Validar con 10 clientes");
+  await expect(owner.getByText(/exige escribir el dato pendiente/)).toHaveCount(0);
+  await expect(owner.getByText("✔ Guardado")).toBeVisible();
+  await owner.screenshot({ path: "test-results/pregunta.png", fullPage: true });
+
+  // everyone fills the rest with sample answers and submits
+  for (const p of Object.values(people)) {
+    await p.goto(`/i/${ventureId}/fase/0`);
+    await p.getByRole("button", { name: /Rellenar con respuestas de ejemplo/ }).click();
+    await expect(p.getByText(/^(\d+)\/\1 respondidas/)).toBeVisible();
+    const steps = Number((await p.getByText(/paso 1 de \d+/).textContent())!.match(/de (\d+)/)![1]);
+    for (let i = 1; i < steps; i++) await p.getByRole("button", { name: i === 1 ? "Empezar" : "Siguiente →" }).click();
+    await p.getByRole("button", { name: "Enviar mis respuestas" }).click();
+    await p.getByRole("button", { name: "Sí, enviar" }).click();
+    await expect(p.getByText("✔ Enviaste tus respuestas")).toBeVisible();
+  }
 });
