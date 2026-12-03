@@ -24,7 +24,7 @@ Tiempo estimado: 2 a 3 horas de tu parte, en 1 o 2 días. Cada paso termina con 
 1. En la terminal: `cd working-backwards` → `claude`.
 2. Escribe: *Lee PROMPT_INICIO.md y sigue sus instrucciones.* Te mostrará **un plan corto**: revísalo y responde "ok" o ajusta.
 3. Trabajará por 10 hitos. Después de cada uno, ejecuta `npm run dev` (http://localhost:3000) y prueba lo que cambió.
-4. Cuando te pida claves, crea tú el archivo `.env.local` con los valores de la sección B (`OWNER_EMAILS` = tu correo; `CRON_SECRET` = una cadena larga que inventes; `EMAIL_DRY_RUN=true` mientras pruebas). Comprueba que `.env.local` esté en `.gitignore`.
+4. Cuando te pida claves, crea tú el archivo `.env.local` con los valores de la sección B (`OWNER_EMAILS` = solo tu correo (quien puede crear ideas; los socios de cada idea NO van aquí: entran con el enlace de invitación y eligen su rol); `CRON_SECRET` = una cadena larga que inventes; `EMAIL_DRY_RUN=true` mientras pruebas). Comprueba que `.env.local` esté en `.gitignore`.
 5. Pídele que aplique las migraciones a Supabase (`supabase db push`) o que te dé el SQL para pegarlo en Supabase → SQL Editor.
 6. Prueba con `npm run seed:demo` y `AI_MOCK=1` (sin gastar API). *Comprobación:* ves una idea de prueba con 3 participantes ficticios, la matriz, las tareas y la puerta.
 7. Pídele que haga `git push` al repositorio privado.

@@ -22,7 +22,7 @@ Eres mi ingeniero de software senior. Construye una aplicación web llamada **"W
 5. **Claude propone, las personas deciden.**
 
 ## 2. Roles
-**Plataforma:** `owner` (propietario; correos en `OWNER_EMAILS`). Crea ideas y ve el portal de ideas y la zona de pruebas.
+**Plataforma:** `owner` (administrador de la plataforma; sus correos van en `OWNER_EMAILS`, normalmente solo el de quien instala la plataforma; NO son los socios de cada idea y no cambian al crear ideas nuevas; más personas solo si también deben poder crear ideas). Crea ideas y ve el portal de ideas y la zona de pruebas.
 **Por idea:** **Consolidador** (administrador de esa idea; 1 por idea): define plazos, aprueba ingresos, dispara la consolidación con Claude, publica la matriz, cierra fases. **Facilitador** (1 por idea): conduce la reunión con agenda y temporizador, marca diferencias como "dato" o "decisión", verifica tareas. **Socio** (varios): responde, vota la puerta, ejecuta tareas. **Todos responden las preguntas.** Las instrucciones por rol, etapa y fase están en `docs/spec/MANUAL_POR_ROL.md`: impleméntalas como contenido de la app (tarjetas, asistentes, correos).
 
 ## 3. Primer uso del propietario y creación de una idea
