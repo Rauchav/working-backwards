@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CONSOLIDATION_STATES, DECISIONS, type ConsolidationState, type Tag } from "@/method/blueprint";
-import { confirmRow, createTask, newRound, recordDecision, toggleChecklist } from "../phase-actions";
+import { confirmRow, createTask, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
+import { BlockEditor } from "@/components/block-editor";
+import type { BlockData } from "@/lib/validation";
 import { fillAllWithSample, skipDeadline } from "./test-actions";
 
 export function TestTools({ ventureId, phase, status }: { ventureId: string; phase: number; status: string }) {
@@ -218,5 +220,20 @@ export function DecisionForm({ ventureId }: { ventureId: string }) {
       })}>Registrar decisión</Button>
       {err && <p className="text-sm font-semibold text-red">⚠ {err}</p>}
     </div>
+  );
+}
+
+export function PressReleaseV1({ ventureId, initial }: { ventureId: string; initial: BlockData | null }) {
+  const [data, setData] = useState<BlockData>(initial ?? {});
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4">
+      <h2 className="text-lg font-black text-navy">Comunicado de prensa consolidado v1</h2>
+      <p className="text-sm">Únelo a partir de los comunicados del equipo (ver la matriz → Bloques). Es una casilla de la puerta de la Fase 1 y la base de la revisión de coherencia de la Fase 5.</p>
+      <BlockEditor type="press_release" data={data} onChange={setData} />
+      <Button variant="gold" disabled={pending} onClick={() => start(async () => { const r = await savePressReleaseV1(ventureId, data); setMsg(r.ok ? "✔ Guardado" : `⚠ ${r.error}`); })}>Guardar comunicado v1</Button>
+      {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+    </section>
   );
 }

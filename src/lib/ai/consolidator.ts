@@ -199,8 +199,12 @@ async function coherenceSources(db: SupabaseClient, v: string, phase: number, da
   if (phase !== 1 && phase !== 5) return null;
   const { data: prBlocks } = await db.from("content_blocks").select("id").eq("version_id", data.versionId).eq("phase_number", 1).eq("block_type", "press_release");
   const { data: prs } = await db.from("block_responses").select("user_id, data").eq("venture_id", v).eq("phase_number", 1).in("block_id", (prBlocks ?? []).map((b) => b.id)).not("submitted_at", "is", null);
+  if (phase === 5) {
+    const { data: v1 } = await db.from("consolidated_docs").select("data").eq("venture_id", v).eq("phase_number", 1).eq("kind", "press_release_v1").order("round", { ascending: false }).limit(1).maybeSingle();
+    if (v1?.data) prs!.splice(0, prs!.length, { user_id: "", data: v1.data });
+  }
   if (!prs?.length) return null;
-  const name = (uid: string) => data.people.find((p) => p.user_id === uid)?.name ?? "Participante";
+  const name = (uid: string) => (uid ? data.people.find((p) => p.user_id === uid)?.name ?? "Participante" : "Comunicado consolidado v1");
   const prText = (d: { fields?: Record<string, string> }) => Object.values(d?.fields ?? {}).join("\n");
   const pressTexts = prs.map((p) => prText(p.data));
   let answerTexts: string[];

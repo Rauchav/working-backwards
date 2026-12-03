@@ -194,3 +194,16 @@ export async function sendMeetingSummary(ventureId: string, phase: number, round
   await notify.toAll(ventureId, "meeting_summary", { phase, lines }, `/fase/${phase}/acta`);
   return { ok: true };
 }
+
+/** Consolidated press release v1 (Phase 1). Written by the Consolidator; RLS: can_edit_consolidation. */
+export async function savePressReleaseV1(ventureId: string, data: unknown): Promise<ActionResult> {
+  if (JSON.stringify(data ?? {}).length > 30000) return { ok: false, error: "Demasiado largo." };
+  const { supabase, user } = await ctx(ventureId);
+  const { data: ph } = await supabase.from("venture_phases").select("round").eq("venture_id", ventureId).eq("phase_number", 1).single();
+  const { error } = await supabase.from("consolidated_docs").upsert(
+    { venture_id: ventureId, phase_number: 1, round: ph?.round ?? 1, kind: "press_release_v1", data, source: "human", confirmed_by: user.id, confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+    { onConflict: "venture_id,phase_number,round,kind" },
+  );
+  refresh(ventureId);
+  return friendly(error);
+}

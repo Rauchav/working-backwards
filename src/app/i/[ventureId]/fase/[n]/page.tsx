@@ -78,13 +78,19 @@ export default async function PhasePage({ params }: { params: Promise<{ ventureI
 }
 
 async function previousAgreements(supabase: Awaited<ReturnType<typeof getVentureContext>>["supabase"], ventureId: string, versionId: string, n: number) {
-  if (n === 0) return { gate: [], agreements: [] };
+  if (n === 0) return { pressV1: [] as string[], gate: [], agreements: [] };
   const [{ data: gate }, { data: rows }] = await Promise.all([
     supabase.from("content_gate_items").select("text").eq("version_id", versionId).eq("phase_number", n - 1).order("position"),
     supabase.from("consolidation_rows").select("agreement, candidate_agreement, status, question_id, content_questions(prompt)")
       .eq("venture_id", ventureId).eq("phase_number", n - 1).not("agreement", "is", null),
   ]);
+  let pressV1: string[] = [];
+  if (n === 5) {
+    const { data: pr } = await supabase.from("consolidated_docs").select("data").eq("venture_id", ventureId).eq("phase_number", 1).eq("kind", "press_release_v1").order("round", { ascending: false }).limit(1).maybeSingle();
+    pressV1 = Object.values((pr?.data as { fields?: Record<string, string> })?.fields ?? {}).filter(Boolean);
+  }
   return {
+    pressV1,
     gate: (gate ?? []).map((g) => g.text as string),
     agreements: (rows ?? []).map((r) => ({
       question: (r.content_questions as unknown as { prompt: string } | null)?.prompt ?? "",

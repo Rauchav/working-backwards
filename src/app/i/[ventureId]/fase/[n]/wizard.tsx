@@ -24,7 +24,7 @@ type Step = { kind: "intro" } | { kind: "block"; block: WizardBlock } | { kind: 
 
 export function Wizard(props: {
   ventureId: string; ideaName: string; phase: number; round: number; questions: WizardQuestion[];
-  initialAnswers: Record<string, WizardAnswer>; blocks: WizardBlock[]; agreements: { gate: string[]; agreements: { question: string; agreement: string }[] };
+  initialAnswers: Record<string, WizardAnswer>; blocks: WizardBlock[]; agreements: { pressV1: string[]; gate: string[]; agreements: { question: string; agreement: string }[] };
   submitted: boolean; isTest: boolean;
 }) {
   const { ventureId, phase, round, questions, blocks } = props;
@@ -106,6 +106,12 @@ export function Wizard(props: {
           {phase > 0 && (
             <div className="rounded-xl border bg-card p-4">
               <h2 className="text-lg font-black text-navy">1. Acuerdos de la fase anterior</h2>
+              {props.agreements.pressV1.length > 0 && (
+                <div className="mt-2 rounded-lg bg-muted p-3 text-sm">
+                  <p className="font-bold">Comunicado consolidado v1 (punto de partida para tu comunicado revisado)</p>
+                  {props.agreements.pressV1.map((t, i) => <p key={i} className="mt-1 whitespace-pre-wrap">{t}</p>)}
+                </div>
+              )}
               {props.agreements.gate.length === 0 && props.agreements.agreements.length === 0 && <p className="text-sm">No hay acuerdos registrados.</p>}
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                 {props.agreements.gate.map((g) => <li key={g}>☑ {g}</li>)}

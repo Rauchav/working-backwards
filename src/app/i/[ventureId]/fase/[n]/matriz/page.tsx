@@ -78,6 +78,15 @@ export default async function MatrixPage({ params, searchParams }: { params: Pro
           </ul>
         </details>
       )}
+      {(() => {
+        const pr = docs?.find((d) => d.kind === "press_release_v1")?.data as { fields?: Record<string, string> } | undefined;
+        return pr?.fields ? (
+          <details className="rounded-xl border-2 border-gold bg-card p-4" open>
+            <summary className="cursor-pointer font-black text-navy">Comunicado de prensa consolidado v1</summary>
+            <div className="mt-2 space-y-1 text-sm">{Object.entries(pr.fields).filter(([, v]) => v).map(([k, v]) => <p key={k} className="whitespace-pre-wrap">{v}</p>)}</div>
+          </details>
+        ) : null;
+      })()}
       <Matrix
         ventureId={ventureId}
         phase={phaseNumber}

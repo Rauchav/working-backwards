@@ -121,7 +121,7 @@
         "code": "F1.1",
         "prompt": "¿Quién es exactamente el cliente objetivo de Lavandería a Domicilio (ejemplo)? Describe a una persona o empresa concreta.",
         "why": "Un cliente difuso produce una propuesta difusa.",
-        "good_example": "“Dueñas de cafeterías independientes de 1 a 3 locales en la ciudad inicial.” [H]",
+        "good_example": "“Dueños de negocios independientes de 1 a 3 locales en la ciudad inicial.” [H]",
         "bad_example": "“Todo el mundo.”"
       },
       {

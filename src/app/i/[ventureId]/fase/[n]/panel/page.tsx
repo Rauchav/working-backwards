@@ -8,7 +8,7 @@ import { PHASES } from "@/method/blueprint";
 import { cn } from "@/lib/utils";
 import { closePhase, consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
 import { AiConsolidate } from "./ai-consolidate";
-import { Checklist, DecisionForm, NewRoundForm, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
+import { Checklist, DecisionForm, NewRoundForm, PressReleaseV1, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
 
 type Progress = { user_id: string; full_name: string | null; role: string | null; answered: number; submitted: boolean };
 
@@ -122,6 +122,10 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <p className="text-sm">Preparación de la puerta: <strong>{READY[(doc("gate_readiness")?.data.status as string) ?? ""] ?? "—"}</strong></p>
           </section>
         </>
+      )}
+
+      {phaseNumber === 1 && (phase.status === "consolidating" || phase.status === "published") && (
+        <PressReleaseV1 ventureId={ventureId} initial={(doc("press_release_v1")?.data as never) ?? null} />
       )}
 
       {phase.status === "consolidating" && sortedRows.length > 0 && (

@@ -15,7 +15,7 @@ const QUESTIONS: Record<number, Q[]> = {
     ["Dudas sobre los documentos", "¿En qué fase debería resolverse cada duda que anotaste?", "El Consolidador unifica la lista y asigna cada punto a una fase.", "“Precio → Fase 2; tamaño de mercado → Fase 3.”", "“Las vemos después.”"],
   ],
   1: [
-    ["Cliente", "¿Quién es exactamente el cliente objetivo de {N}? Describe a una persona o empresa concreta.", "Un cliente difuso produce una propuesta difusa.", "“Dueñas de cafeterías independientes de 1 a 3 locales en la ciudad inicial.” [H]", "“Todo el mundo.”"],
+    ["Cliente", "¿Quién es exactamente el cliente objetivo de {N}? Describe a una persona o empresa concreta.", "Un cliente difuso produce una propuesta difusa.", "“Dueños de negocios independientes de 1 a 3 locales en la ciudad inicial.” [H]", "“Todo el mundo.”"],
     ["Cliente", "¿Cuántos clientes así existen en el mercado inicial? Indica la fuente.", "Saber si el segmento es suficiente antes de profundizar.", "“~1.200 locales según el registro municipal 2025.” [C] con enlace.", "“Muchísimos.” [C] sin fuente."],
     ["Cliente", "¿Qué hace hoy ese cliente para resolver su necesidad?", "La alternativa actual es tu verdadera competencia.", "“Lo resuelve por WhatsApp con 2 proveedores de confianza.” [H] entrevistas pendientes.", "“Nada, no hay solución.”"],
     ["Problema", "¿Cuál es el problema principal que {N} resuelve, en palabras del cliente?", "El comunicado de prensa se apoya en este problema.", "“Pierdo 4 horas por semana coordinando pedidos.” (cita de entrevista) [C]", "“Falta de digitalización del sector.”"],
