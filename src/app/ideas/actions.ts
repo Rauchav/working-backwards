@@ -6,6 +6,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "@/lib/action-result";
 import { isOwnerEmail } from "@/lib/owner";
 import { parsePack } from "@/method/pack";
+import { BriefSchema, missingRequired, type Brief } from "@/method/brief";
 import { createVentureFromPack, exportPack } from "@/lib/content";
 
 const EDITABLE: Record<string, string[]> = {
@@ -102,4 +103,28 @@ export async function downloadPack(ventureId: string): Promise<ActionResult> {
   } catch {
     return { ok: false, error: "No se pudo exportar." };
   }
+}
+
+/** Creates the draft idea from the 6-block wizard. The builder agent fills its content next. */
+export async function createIdea(brief: Brief, isTest: boolean): Promise<ActionResult> {
+  let user;
+  try { user = await requireOwner(); } catch { return { ok: false, error: "Solo el propietario puede crear ideas." }; }
+  const b = BriefSchema.safeParse(brief);
+  if (!b.success) return { ok: false, error: "Hay respuestas demasiado largas." };
+  const missing = missingRequired(b.data);
+  if (missing.length) return { ok: false, error: `Faltan campos obligatorios (puedes escribir “no sé”): ${missing.join(", ")}` };
+  const hex = /^#[0-9a-fA-F]{6}$/;
+  const theme = {
+    ...(hex.test(b.data.theme_primary ?? "") ? { primary: b.data.theme_primary } : {}),
+    ...(hex.test(b.data.theme_accent ?? "") ? { accent: b.data.theme_accent } : {}),
+    ...(b.data.theme_font?.trim() ? { font: b.data.theme_font.trim().slice(0, 60) } : {}),
+  };
+  const db = createAdminClient();
+  const { data, error } = await db.from("ventures").insert({
+    name: b.data.name.trim(), brief: b.data, theme, is_test: isTest, ai_mock: isTest, created_by: user.id,
+    video_link: /^https?:\/\//.test(b.data.video_link ?? "") ? b.data.video_link : null,
+  }).select("id").single();
+  if (error) return friendly(error);
+  await db.from("audit_log").insert({ venture_id: data.id, actor_id: user.id, action: "venture.create", detail: { is_test: isTest } });
+  return { ok: true, data: data.id };
 }
