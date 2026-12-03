@@ -1,0 +1,98 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PHASES } from "@/method/blueprint";
+import { suggestSchedule, validateSchedule, type ScheduleRow } from "@/lib/schedule";
+import { saveSchedule, saveSettings } from "../actions";
+
+type P = { phase_number: number; opens_at: string | null; due_at: string | null; meeting_at: string | null; status: string };
+
+// <input type="datetime-local"> works in local time; convert to/from ISO in the browser.
+const toLocal = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const toIso = (local: string) => (local ? new Date(local).toISOString() : "");
+
+export function ScheduleForm({ ventureId, canEdit, phases, brief, video, minCommitted }: {
+  ventureId: string; canEdit: boolean; phases: P[]; brief: { start?: string; weeks?: string }; video: string; minCommitted: number;
+}) {
+  const router = useRouter();
+  const [rows, setRows] = useState(() =>
+    PHASES.map((s) => {
+      const p = phases.find((x) => x.phase_number === s.number);
+      return { phase_number: s.number, opens_at: toLocal(p?.opens_at ?? null), due_at: toLocal(p?.due_at ?? null), meeting_at: toLocal(p?.meeting_at ?? null), closed: p?.status === "closed" };
+    }),
+  );
+  const [link, setLink] = useState(video);
+  const [min, setMin] = useState(minCommitted);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+
+  const iso = (): ScheduleRow[] => rows.map((r) => ({ phase_number: r.phase_number, opens_at: toIso(r.opens_at), due_at: toIso(r.due_at), meeting_at: toIso(r.meeting_at) }));
+  const errors = validateSchedule(iso());
+
+  function suggest() {
+    const startDate = brief.start ? new Date(`${brief.start}T09:00`) : new Date(Date.now() + 24 * 3600_000);
+    const s = suggestSchedule(startDate, Number(brief.weeks) || 1, 19);
+    setRows(rows.map((r, i) => (r.closed ? r : { ...r, opens_at: toLocal(s[i].opens_at), due_at: toLocal(s[i].due_at), meeting_at: toLocal(s[i].meeting_at) })));
+  }
+
+  function save() {
+    start(async () => {
+      setMsg(null);
+      const a = await saveSettings(ventureId, link.trim(), min);
+      if (!a.ok) return setMsg({ ok: false, text: a.error });
+      const b = await saveSchedule(ventureId, iso());
+      setMsg(b.ok ? { ok: true, text: "Calendario guardado. Se avisó al equipo." } : { ok: false, text: b.error });
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      {canEdit && <Button variant="outline" onClick={suggest}>Sugerir fechas {brief.start ? "desde la fecha de inicio" : "desde mañana"}</Button>}
+      <div className="space-y-3">
+        {rows.map((r, i) => (
+          <fieldset key={r.phase_number} disabled={!canEdit || r.closed} className="rounded-xl border bg-card p-4">
+            <legend className="px-1 font-extrabold text-navy">{PHASES[r.phase_number].title}{r.closed && " (cerrada)"}</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(["opens_at", "due_at", "meeting_at"] as const).map((k) => (
+                <div key={k} className="space-y-1">
+                  <Label htmlFor={`${k}-${i}`}>{k === "opens_at" ? "Apertura" : k === "due_at" ? "Fecha límite de entrega" : "Reunión"}</Label>
+                  <Input id={`${k}-${i}`} type="datetime-local" value={r[k]} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <fieldset disabled={!canEdit} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="video">Enlace de videollamada</Label>
+          <Input id="video" type="url" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="min">Mínimo de participantes comprometidos para abrir</Label>
+          <Input id="min" type="number" min={1} value={min} onChange={(e) => setMin(Number(e.target.value))} />
+        </div>
+      </fieldset>
+      {errors.length > 0 && (
+        <ul role="alert" className="list-disc rounded-lg bg-orange/10 p-3 pl-8 text-sm font-semibold">
+          {errors.map((e) => <li key={e}>⚠ {e}</li>)}
+        </ul>
+      )}
+      {canEdit ? (
+        <Button variant="gold" size="xl" disabled={pending || errors.length > 0} onClick={save}>{pending ? "Guardando…" : "Guardar calendario"}</Button>
+      ) : (
+        <p className="text-sm">Solo el Consolidador puede editar el calendario.</p>
+      )}
+      {msg && <p role="status" className={msg.ok ? "font-semibold text-green" : "font-semibold text-red"}>{msg.ok ? "✔" : "⚠"} {msg.text}</p>}
+    </div>
+  );
+}

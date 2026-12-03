@@ -7,15 +7,19 @@ function check<T>(r: { data: T; error: { message: string } | null }, what: strin
   return r.data;
 }
 
+function ok(r: { error: { message: string } | null }, what: string) {
+  if (r.error) throw new Error(`${what}: ${r.error.message}`);
+}
+
 export async function insertContent(db: SupabaseClient, ventureId: string, versionId: string, c: PackContent) {
   const base = { venture_id: ventureId, version_id: versionId };
-  check(await db.from("content_phases").insert(c.phases.map((p) => ({ ...base, ...p }))), "content_phases");
-  check(await db.from("content_questions").insert(c.questions.map((q, i) => ({ ...base, ...q, position: i }))), "content_questions");
+  ok(await db.from("content_phases").insert(c.phases.map((p) => ({ ...base, ...p }))), "content_phases");
+  ok(await db.from("content_questions").insert(c.questions.map((q, i) => ({ ...base, ...q, position: i }))), "content_questions");
   if (c.gate_items.length)
-    check(await db.from("content_gate_items").insert(c.gate_items.map((g, i) => ({ ...base, ...g, position: i }))), "content_gate_items");
+    ok(await db.from("content_gate_items").insert(c.gate_items.map((g, i) => ({ ...base, ...g, position: i }))), "content_gate_items");
   if (c.blocks.length)
-    check(await db.from("content_blocks").insert(c.blocks.map((b, i) => ({ ...base, ...b, position: i }))), "content_blocks");
-  if (c.glossary.length) check(await db.from("content_glossary").insert(c.glossary.map((g) => ({ ...base, ...g }))), "content_glossary");
+    ok(await db.from("content_blocks").insert(c.blocks.map((b, i) => ({ ...base, ...b, position: i }))), "content_blocks");
+  if (c.glossary.length) ok(await db.from("content_glossary").insert(c.glossary.map((g) => ({ ...base, ...g }))), "content_glossary");
 }
 
 export async function loadContent(db: SupabaseClient, versionId: string): Promise<PackContent> {

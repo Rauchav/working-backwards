@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { notify } from "@/lib/notify";
 
 export default async function JoinPage({ params, searchParams }: {
   params: Promise<{ codigo: string }>;
@@ -16,7 +17,10 @@ export default async function JoinPage({ params, searchParams }: {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("join_venture", { code: codigo });
     if (error) redirect(`/unirse/${encodeURIComponent(codigo)}?error=1`);
-    redirect(`/i/${data}`);
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: me } = await supabase.from("venture_members").select("status").eq("venture_id", data).eq("user_id", user!.id).single();
+    if (me?.status === "pending") await notify.toRole(data, "consolidator", "join_request", { name: user!.email }, "/equipo");
+    redirect(`/i/${data}/bienvenida`);
   }
 
   return (

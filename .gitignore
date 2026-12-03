@@ -43,3 +43,7 @@ next-env.d.ts
 
 # data backups (may contain personal data)
 /backups/
+
+# e2e
+/test-results/
+/playwright-report/
