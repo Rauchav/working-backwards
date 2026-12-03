@@ -64,8 +64,7 @@ export const getStatus = cache(async (ventureId: string) => {
   const [{ data: summary }, mySubmitted, myVotes] = await Promise.all([
     supabase.rpc("venture_summary", { v: ventureId }).maybeSingle<{ active: number; pending: number; committed: number }>(),
     cur
-      ? supabase.from("answers").select("id", { count: "exact", head: true }).eq("venture_id", ventureId)
-          .eq("phase_number", cur.phase_number).eq("round", cur.round).eq("user_id", user.id).not("submitted_at", "is", null)
+      ? supabase.rpc("has_submitted", { v: ventureId, p: cur.phase_number, r: cur.round, u: user.id }).then((r) => ({ count: r.data ? 1 : 0 }))
       : Promise.resolve({ count: 0 }),
     cur
       ? supabase.from("gate_votes").select("id", { count: "exact", head: true }).eq("venture_id", ventureId)

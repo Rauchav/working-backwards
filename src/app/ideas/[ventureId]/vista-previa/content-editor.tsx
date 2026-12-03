@@ -55,8 +55,11 @@ export function ContentEditor(props: {
             render={(r) => (
               <>
                 <strong>{r.title}</strong> <span className="text-xs text-muted-foreground">({BLOCK_TYPES[r.block_type as BlockType]?.label})</span>
-                <p className="text-sm">{r.instructions}</p>
-                {Array.isArray(r.config?.rows) && <p className="text-xs">Filas: {r.config.rows.join(" · ")}</p>}
+                <p className="whitespace-pre-line text-sm">{r.instructions}</p>
+                {Array.isArray(r.config?.fields) && <p className="text-xs">Campos: {r.config.fields.map((f: { label: string }) => f.label).join(" · ")}</p>}
+                {Array.isArray(r.config?.columns) && <p className="text-xs">Columnas: {r.config.columns.map((f: { label: string }) => f.label).join(" · ")}</p>}
+                {Array.isArray(r.config?.rows) && <p className="text-xs">Filas: {r.config.rows.map((x: string | Record<string, string>) => (typeof x === "string" ? x : x[r.config.columns?.[0]?.key] ?? Object.values(x)[0])).join(" · ")}</p>}
+                {Array.isArray(r.config?.checklist) && r.config.checklist.length > 0 && <p className="text-xs">Checklist: {r.config.checklist.join(" · ")}</p>}
               </>
             )} />
         </div>

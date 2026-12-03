@@ -3,14 +3,14 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BLOCK_TYPES, type BlockType, type FieldSpec } from "@/method/blueprint";
-import { blockRows, type BlockData } from "@/lib/validation";
+import { resolveBlock, type BlockType, type FieldSpec } from "@/method/blueprint";
+import type { BlockData } from "@/lib/validation";
 
 /** Generic editor for every structured block type (fields or table). Read-only when onChange is absent. */
 export function BlockEditor({ type, config, data, onChange }: {
   type: BlockType; config?: Record<string, unknown> | null; data: BlockData | null | undefined; onChange?: (d: BlockData) => void;
 }) {
-  const spec = BLOCK_TYPES[type];
+  const spec = resolveBlock(type, config);
   const ro = !onChange;
   const d: BlockData = data ?? {};
 
@@ -21,7 +21,7 @@ export function BlockEditor({ type, config, data, onChange }: {
           <FieldInput key={f.key} id={`f-${f.key}`} spec={f} value={d.fields?.[f.key] ?? ""} readOnly={ro} showLabel
             onChange={(v) => onChange?.({ ...d, fields: { ...d.fields, [f.key]: v } })} />
         ))}
-        {spec.checklist && (
+        {spec.checklist && spec.checklist.length > 0 && (
           <fieldset className="rounded-lg border bg-card p-3">
             <legend className="px-1 text-sm font-bold">Checklist</legend>
             {spec.checklist.map((c, i) => (
@@ -38,8 +38,7 @@ export function BlockEditor({ type, config, data, onChange }: {
   }
 
   const cols = spec.columns!;
-  const preset = blockRows(type, config);
-  const rows: Record<string, string>[] = d.rows?.length ? d.rows : preset.length ? preset.map((r) => ({ [cols[0].key]: r })) : Array.from({ length: spec.minRows ?? 1 }, () => ({} as Record<string, string>));
+  const rows: Record<string, string>[] = d.rows?.length ? d.rows : spec.rows.length ? spec.rows : Array.from({ length: spec.minRows ?? 1 }, () => ({} as Record<string, string>));
   const set = (i: number, k: string, v: string) => onChange?.({ ...d, rows: rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
 
   return (

@@ -31,6 +31,7 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   // owner joins as Consolidator
   await owner.goto(`/unirse/${v!.join_code}`);
   await owner.getByRole("button", { name: "Pedir ingreso" }).click();
+  await owner.waitForURL(/bienvenida/);
   await onboard(owner, ventureId, { name: "Owner Consolidador", role: "Consolidador" });
 
   // calendar
@@ -46,6 +47,7 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
     const p = await loginAs(browser, email, `/unirse/${v!.join_code}`);
     people[role] = p;
     await p.getByRole("button", { name: "Pedir ingreso" }).click();
+    await p.waitForURL(/bienvenida/);
     await onboard(p, ventureId, { name, role });
     await p.goto(`/i/${ventureId}`);
     await expect(p.getByText("Tu ingreso está pendiente de aprobación")).toBeVisible();
@@ -66,6 +68,8 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   // ── answer wizard: live validations ──
   await owner.getByRole("link", { name: "Responder ahora" }).click();
   await owner.getByRole("button", { name: "Empezar" }).click();
+  await expect(owner.getByRole("heading", { name: "Puntos no claros de los documentos" })).toBeVisible(); // Preparation block first
+  await owner.getByRole("button", { name: "Siguiente →" }).click();
   await owner.getByLabel("Tu respuesta").fill("El ticket promedio es 25");
   await owner.getByRole("button", { name: /\[C\] Comprobado/ }).click();
   await owner.getByLabel(/Evidencia o fuente/).fill("Modelo financiero v2");

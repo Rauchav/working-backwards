@@ -22,8 +22,11 @@ export async function GET(req: NextRequest) {
     const bucket = left <= 0 ? null : left <= 24 ? 24 : left <= 48 ? 48 : left <= 72 ? 72 : null;
     if (!bucket) continue;
     const { data: prog } = await db.from("venture_members").select("user_id").eq("venture_id", p.venture_id).eq("status", "active").not("committed_at", "is", null);
-    const { data: subs } = await db.from("answers").select("user_id").eq("venture_id", p.venture_id).eq("phase_number", p.phase_number).eq("round", p.round).not("submitted_at", "is", null);
-    const submitted = new Set((subs ?? []).map((s) => s.user_id));
+    const [{ data: subs }, { data: bsubs }] = await Promise.all([
+      db.from("answers").select("user_id").eq("venture_id", p.venture_id).eq("phase_number", p.phase_number).eq("round", p.round).not("submitted_at", "is", null),
+      db.from("block_responses").select("user_id").eq("venture_id", p.venture_id).eq("phase_number", p.phase_number).eq("round", p.round).not("submitted_at", "is", null),
+    ]);
+    const submitted = new Set([...(subs ?? []), ...(bsubs ?? [])].map((s) => s.user_id));
     const missing = (prog ?? []).map((m) => m.user_id).filter((u) => !submitted.has(u));
     const since = new Date(now - 30 * H).toISOString();
     const { data: sent } = await db.from("notifications").select("user_id").eq("venture_id", p.venture_id).eq("kind", "reminder").gte("created_at", since);

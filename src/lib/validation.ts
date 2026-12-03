@@ -1,5 +1,5 @@
 // Answer & block validations (method rules). Pure: used by the wizard (live), the server (on submit) and the consolidator.
-import { BLOCK_TYPES, type BlockType, type Tag } from "@/method/blueprint";
+import { resolveBlock, type BlockType, type Tag } from "@/method/blueprint";
 
 export type AnswerInput = { body: string; tag: Tag | null; evidence: string; pending_data: string };
 export type Check = { errors: string[]; warnings: string[] };
@@ -44,21 +44,17 @@ export function validateAnswer(a: AnswerInput): Check {
 
 export type BlockData = { fields?: Record<string, string>; rows?: Record<string, string>[]; checklist?: boolean[] };
 
-export function blockRows(type: BlockType, config: Record<string, unknown> | null | undefined): string[] {
-  const rows = (config?.rows as string[] | undefined) ?? BLOCK_TYPES[type].defaultRows ?? [];
-  return rows.filter(Boolean);
-}
-
-export function validateBlock(type: BlockType, data: BlockData | null | undefined): Check {
-  const spec = BLOCK_TYPES[type], errors: string[] = [], warnings: string[] = [];
+export function validateBlock(type: BlockType, data: BlockData | null | undefined, config?: Record<string, unknown> | null): Check {
+  const spec = resolveBlock(type, config), errors: string[] = [], warnings: string[] = [];
   if (spec.kind === "fields") {
     const missing = spec.fields!.filter((f) => !String(data?.fields?.[f.key] ?? "").trim()).map((f) => f.label);
     if (missing.length) errors.push(`${spec.label}: completa ${missing.join(", ")}.`);
     if (spec.checklist && (data?.checklist?.filter(Boolean).length ?? 0) < spec.checklist.length)
       errors.push(`${spec.label}: repasa y marca toda la checklist.`);
   } else {
-    const first = spec.columns![0].key;
-    const rows = (data?.rows ?? []).filter((r) => String(r[first] ?? "").trim());
+    // a row counts once the person wrote something beyond the prefilled cells
+    const prefilled = (i: number) => spec.rows[i] ?? {};
+    const rows = (data?.rows ?? []).filter((r, i) => spec.columns!.some((c) => String(r[c.key] ?? "").trim() && r[c.key] !== prefilled(i)[c.key]));
     if (rows.length < (spec.minRows ?? 1)) errors.push(`${spec.label}: completa al menos ${spec.minRows ?? 1} filas.`);
     const incomplete = rows.filter((r) => spec.columns!.some((c) => !String(r[c.key] ?? "").trim()));
     if (incomplete.length) warnings.push(`${spec.label}: hay ${incomplete.length} fila(s) con celdas vacías (usa “no sé” si aplica).`);

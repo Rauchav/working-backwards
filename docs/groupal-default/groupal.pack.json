@@ -1,0 +1,1204 @@
+{
+  "format": "working-backwards.pack",
+  "schema_version": 1,
+  "venture": {
+    "name": "Groupal",
+    "brief": {
+      "name": "Groupal",
+      "one_liner": "GROUPAL es una plataforma de compras en grupo: varias personas interesadas en una misma oferta se agrupan para acceder a un descuento que no conseguirían comprando solas. Esta base no cambia. Lo que evaluamos es cómo hacerla funcionar.",
+      "business_type": "Marketplace de dos lados",
+      "fixed_model": "Compras con descuento basadas en personas que se agrupan\nGROUPAL conecta compradores y vendedores\nMonetización por comisión",
+      "to_evaluate": "Qué cliente, qué ciudad y qué categorías primero\nQué vendedores, en qué condiciones y cómo funciona la compra de punta a punta\nCuánto, quién la paga y si alcanza para cubrir los costos\nCuánto capital se necesita, para qué hitos y con qué roles",
+      "actors": "Compradores: Se agrupan para acceder a mejores descuentos.\nVendedores: Ofrecen condiciones comerciales para una compra grupal.\nGROUPAL: Conecta a compradores y vendedores, organiza la compra grupal y monetiza mediante comisiones, según el modelo financiero existente.",
+      "market": "Bolivia",
+      "currency": "Bs (también USD)",
+      "language": "Español",
+      "references": "Referencias internas: Metodología Working Backwards para Emprendimientos (04/09/2026); Groupal Projections - Bolivia 2027(1).xlsx; Groupal: observaciones al modelo de negocio y proyecciones (17/11/2026).",
+      "participants": "3",
+      "consolidator": "Raul Chavez",
+      "facilitator": "Jorge Vargas",
+      "phase_weeks": "1",
+      "pr_horizon": "12 a 18 meses"
+    },
+    "theme": {
+      "primary": "#002356",
+      "accent": "#E2A90B",
+      "font": "Nunito"
+    }
+  },
+  "content": {
+    "phases": [
+      {
+        "phase_number": 0,
+        "title": "Preparación · Lo que no queda claro de los documentos originales",
+        "objective": "Se hace una sola vez, antes de la Fase 1, y se consolida en la primera reunión. Lee el modelo de negocio original, el Excel “Groupal Projections - Bolivia 2027(1).xlsx” y “Groupal: observaciones al modelo de negocio y proyecciones” (17/11/2026). Anota todo lo que no te queda claro, falta o no te convence. Una fila por punto; agrega las que necesites.\n\nPara revisar, pregúntate si queda claro: quién es el cliente y qué problema le resolvemos; qué se compra en grupo y por qué con nosotros; qué vendedores participan y por qué; cómo funcionan el pago, la entrega y las devoluciones; cómo gana dinero GROUPAL en cada pedido; quién hace qué; y cuánto capital se necesita y para qué.",
+        "sections": [
+          "Lo que no queda claro de los documentos originales"
+        ]
+      },
+      {
+        "phase_number": 1,
+        "title": "Fase 1 · Cliente, problema y propuesta de valor",
+        "objective": "Esta fase define para quién es GROUPAL y por qué lo usarían, del lado del comprador y del vendedor. Todo lo demás depende de esto, así que no se habla de números de negocio todavía.",
+        "sections": [
+          "Preguntas"
+        ]
+      },
+      {
+        "phase_number": 2,
+        "title": "Fase 2 · Modelo, oferta, vendedores y operación",
+        "objective": "Con el cliente definido, esta fase describe cómo una oferta se convierte en una compra grupal efectivamente cumplida. No basta con presentar una aplicación: hay que explicar qué se vende, quién lo vende y qué pasa en cada paso, incluido cuando algo sale mal.",
+        "sections": [
+          "A. Oferta y vendedores",
+          "B. Mecánica del grupo",
+          "C. Pago, entrega y posventa",
+          "D. Regulación y cumplimiento",
+          "E. Capacidades para operar"
+        ]
+      },
+      {
+        "phase_number": 3,
+        "title": "Fase 3 · Mercado, competencia y crecimiento",
+        "objective": "Con el cliente, las categorías y los vendedores definidos, ahora sí se puede dimensionar el mercado, mirar a la competencia y planear cómo conseguir los primeros clientes de ambos lados. Las estimaciones de mercado se hacen sobre la ciudad, el segmento y las categorías acordadas en las fases anteriores.",
+        "sections": [
+          "A. Mercado",
+          "B. Competencia y diferenciación",
+          "C. Adquisición y recurrencia"
+        ]
+      },
+      {
+        "phase_number": 4,
+        "title": "Fase 4 · Economics, capital y riesgos",
+        "objective": "Recién ahora se trabajan los números, sobre el cliente, las categorías, los vendedores, el flujo de compra y los canales acordados. El archivo “Groupal Projections - Bolivia 2027(1).xlsx” contiene escenarios de ingresos, gastos y financiación: hay que contrastar sus supuestos con la operación definida y distinguir GMV, ingresos por comisión, utilidad y flujo de caja. Las proyecciones no son evidencia de demanda ni de rentabilidad.",
+        "sections": [
+          "A. Ingresos y unidad económica",
+          "B. Contraste del Excel",
+          "C. Inversión, financiación y escalabilidad",
+          "D. Riesgos"
+        ]
+      },
+      {
+        "phase_number": 5,
+        "title": "Fase 5 · Hipótesis, validación y decisión",
+        "objective": "Con las cuatro fases anteriores consolidadas, cada participante identifica qué tiene que ser verdad para que GROUPAL funcione, cómo probarlo y cuál es su posición. La reunión final toma la decisión.",
+        "sections": [
+          "5.1 PR revisado",
+          "5.2 Hipótesis críticas y kill criteria",
+          "5.3 Trabajar hacia atrás",
+          "5.4 Scorecard individual",
+          "5.5 Mi posición antes de la reunión final"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "1",
+        "prompt": "¿Quién es exactamente nuestro comprador objetivo? ¿En qué ciudad, segmento y situación de compra?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "2",
+        "prompt": "¿Qué problema concreto resuelve GROUPAL al comprador? ¿Con qué frecuencia lo enfrenta?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "3",
+        "prompt": "¿Cómo busca hoy descuentos y qué limitaciones tiene ese proceso?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "4",
+        "prompt": "¿Qué alternativas usa hoy: promociones, marketplaces, clubes, redes sociales, mayoristas o negociación directa?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "5",
+        "prompt": "¿Qué beneficio y qué condiciones justificarían esperar o participar en una compra grupal (ahorro mínimo, tiempo máximo de espera)?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "6",
+        "prompt": "¿Qué necesita el comprador para confiar y pagar a una plataforma nueva antes de recibir el producto?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "7",
+        "prompt": "¿Quién arma el grupo en la práctica (un vecino, un familiar, un líder de comunidad) y qué gana por organizarlo?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "8",
+        "prompt": "¿Quién es nuestro vendedor objetivo y qué necesidad comercial le resolvemos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "9",
+        "prompt": "¿Por qué el vendedor ofrecería mejores descuentos a un grupo en lugar de vender individualmente?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 1,
+        "section": "Preguntas",
+        "code": "10",
+        "prompt": "¿Qué haría que el comprador elija GROUPAL frente a sus alternativas actuales?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "A. Oferta y vendedores",
+        "code": "11",
+        "prompt": "¿Qué categorías se prestan mejor a la compra en grupo y por qué? ¿Con cuáles deberíamos comenzar?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "A. Oferta y vendedores",
+        "code": "12",
+        "prompt": "¿Qué frecuencia de compra, ticket promedio y estacionalidad tiene cada categoría inicial?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "A. Oferta y vendedores",
+        "code": "13",
+        "prompt": "¿Qué vendedores concretos (marcas, distribuidores, comercios) podrían ser los primeros, y qué los convencería de participar?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "A. Oferta y vendedores",
+        "code": "14",
+        "prompt": "¿Quién crea cada oferta? ¿Cómo se define el precio de referencia, el descuento, el volumen mínimo, el plazo y el stock?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "A. Oferta y vendedores",
+        "code": "15",
+        "prompt": "¿El descuento cambia según el tamaño del grupo? ¿Cómo se informa y garantiza que el ahorro es real?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "B. Mecánica del grupo",
+        "code": "16",
+        "prompt": "¿Cómo se forma el grupo: el comprador comparte un enlace con conocidos, GROUPAL junta a desconocidos, o ambos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "B. Mecánica del grupo",
+        "code": "17",
+        "prompt": "¿Cómo se une un comprador, qué compromiso adquiere y cuándo se confirma su pedido?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "B. Mecánica del grupo",
+        "code": "18",
+        "prompt": "¿Cuánto dura la ventana para completar un grupo y qué ve el comprador mientras espera?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "B. Mecánica del grupo",
+        "code": "19",
+        "prompt": "¿Qué ocurre si el grupo no alcanza el mínimo, si se supera el stock o si un comprador cancela?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "C. Pago, entrega y posventa",
+        "code": "20",
+        "prompt": "¿Cómo se realiza el pago y quién conserva los fondos? El Excel contempla una reserva del 10% y un saldo del 90% al vendedor: ¿cómo se ejecutará, conciliará y cobrará la comisión?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "C. Pago, entrega y posventa",
+        "code": "21",
+        "prompt": "¿En cuánto tiempo se devuelve el dinero si el grupo no se completa, y quién asume el costo de esa devolución?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "C. Pago, entrega y posventa",
+        "code": "22",
+        "prompt": "¿Quién factura, entrega y atiende garantías, devoluciones, fraude y reclamos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "D. Regulación y cumplimiento",
+        "code": "23",
+        "prompt": "¿Retener el dinero de los compradores antes de pagar al vendedor requiere autorización de ASFI o un aliado financiero regulado?",
+        "why": "Lo más probable es que la respuesta sea [P] y requiera consultar con un abogado o contador.",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "D. Regulación y cumplimiento",
+        "code": "24",
+        "prompt": "¿Quién emite la factura al comprador y cómo factura GROUPAL su comisión ante Impuestos Nacionales?",
+        "why": "Lo más probable es que la respuesta sea [P] y requiera consultar con un abogado o contador.",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "D. Regulación y cumplimiento",
+        "code": "25",
+        "prompt": "¿Qué obligaciones de defensa del consumidor tiene la plataforma (información de precios, devoluciones, reclamos)?",
+        "why": "Lo más probable es que la respuesta sea [P] y requiera consultar con un abogado o contador.",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "D. Regulación y cumplimiento",
+        "code": "26",
+        "prompt": "¿Cómo protegeremos los datos personales y de pago de compradores y vendedores?",
+        "why": "Lo más probable es que la respuesta sea [P] y requiera consultar con un abogado o contador.",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "E. Capacidades para operar",
+        "code": "27",
+        "prompt": "¿Qué tecnología, equipo, procesos y alianzas requiere la operación?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 2,
+        "section": "E. Capacidades para operar",
+        "code": "28",
+        "prompt": "¿Qué controlaremos directamente y qué tercerizaremos (pagos, logística, atención al cliente, tecnología)?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "A. Mercado",
+        "code": "29",
+        "prompt": "¿Cuántos compradores y vendedores potenciales existen en el mercado inicial y en Bolivia?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "A. Mercado",
+        "code": "30",
+        "prompt": "¿Cuál es el TAM, el SAM y el SOM? ¿Cómo se estiman por categoría y ciudad, evitando duplicidades?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "A. Mercado",
+        "code": "31",
+        "prompt": "¿Qué tendencias de consumo, comercio digital y medios de pago favorecen o limitan el modelo?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "A. Mercado",
+        "code": "32",
+        "prompt": "¿Cómo afectan la inflación, la escasez de dólares y la caída del consumo a los precios, la disponibilidad de producto y las ganas de comprar?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "B. Competencia y diferenciación",
+        "code": "33",
+        "prompt": "¿Qué plataformas de compra colectiva existen local e internacionalmente (por ejemplo Pinduoduo, Facily, Groupon)? ¿Qué podemos aprender de sus éxitos y fracasos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "B. Competencia y diferenciación",
+        "code": "34",
+        "prompt": "¿Cómo compararemos con las alternativas el precio final, el ahorro verificable, los tiempos, la confianza y la experiencia?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "B. Competencia y diferenciación",
+        "code": "35",
+        "prompt": "¿Qué impediría que otros repliquen el modelo?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "B. Competencia y diferenciación",
+        "code": "36",
+        "prompt": "Si GROUPAL funciona, ¿qué harían los supermercados, distribuidores y marcas grandes: competir, aliarse o bloquearnos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "C. Adquisición y recurrencia",
+        "code": "37",
+        "prompt": "¿Cómo conseguiremos los primeros 10 vendedores y los primeros 10 compradores que efectivamente transaccionen? ¿Cómo llegaremos a 100 y luego a mayor escala?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "C. Adquisición y recurrencia",
+        "code": "38",
+        "prompt": "¿Qué canales utilizará GROUPAL para captar compradores y vendedores?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "C. Adquisición y recurrencia",
+        "code": "39",
+        "prompt": "Al inicio habrá pocos compradores y pocas ofertas. ¿Cómo evitamos que los primeros grupos no se completen y el cliente pierda la confianza?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "C. Adquisición y recurrencia",
+        "code": "40",
+        "prompt": "¿Cómo lograremos que las ofertas tengan suficientes participantes y que los clientes repitan? ¿Qué papel cumplen los referidos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 3,
+        "section": "C. Adquisición y recurrencia",
+        "code": "41",
+        "prompt": "¿Cómo mediremos vendedores activos, grupos completados, compradores únicos, recompra, pedidos y cancelaciones?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "A. Ingresos y unidad económica",
+        "code": "42",
+        "prompt": "¿Cómo gana dinero GROUPAL? ¿Quién paga la comisión, sobre qué importe y en qué momento?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "A. Ingresos y unidad económica",
+        "code": "43",
+        "prompt": "¿Qué comisión y qué descuento puede aceptar el vendedor manteniendo su rentabilidad?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "A. Ingresos y unidad económica",
+        "code": "44",
+        "prompt": "¿Cuál es el GMV, el ticket, la comisión efectiva y el costo variable por pedido completado? ¿Qué costos corresponden a pagos, incentivos, soporte, devoluciones e impuestos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "A. Ingresos y unidad económica",
+        "code": "45",
+        "prompt": "¿Cuál es el margen de contribución por pedido y por categoría? ¿Cuántos pedidos completados hacen falta para cubrir los costos fijos?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "A. Ingresos y unidad económica",
+        "code": "46",
+        "prompt": "¿Cuál es el CAC de compradores y de vendedores, y en cuántos pedidos se recupera?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "B. Contraste del Excel",
+        "code": "47",
+        "prompt": "¿Qué supuestos del modelo original y del Excel todavía no hemos demostrado?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "C. Inversión, financiación y escalabilidad",
+        "code": "48",
+        "prompt": "¿Cuánto capital se requiere para validar, lanzar y escalar? ¿En qué se utilizará y qué hitos justifican cada desembolso?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "C. Inversión, financiación y escalabilidad",
+        "code": "49",
+        "prompt": "¿Cómo se sostiene la caja si la captación es menor, las comisiones son inferiores o las rondas de capital se retrasan?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "C. Inversión, financiación y escalabilidad",
+        "code": "50",
+        "prompt": "¿Qué aportará cada participante, qué roles tendrá y cómo se tomarán decisiones? ¿Cómo se definirán propiedad, dilución y condiciones de inversión?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "C. Inversión, financiación y escalabilidad",
+        "code": "51",
+        "prompt": "¿Qué debe estar demostrado antes de expandirse a nuevas ciudades, categorías o países?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "D. Riesgos",
+        "code": "52",
+        "prompt": "¿Cuáles son las cinco principales razones por las que GROUPAL podría fracasar?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      },
+      {
+        "phase_number": 4,
+        "section": "D. Riesgos",
+        "code": "53",
+        "prompt": "¿Qué resultados nos harían ajustar la propuesta, detener la inversión o abandonar el negocio?",
+        "why": "",
+        "good_example": "",
+        "bad_example": ""
+      }
+    ],
+    "gate_items": [
+      {
+        "phase_number": 1,
+        "text": "El comprador objetivo: un segmento, una ciudad y una situación de compra."
+      },
+      {
+        "phase_number": 1,
+        "text": "El problema principal del comprador y con qué frecuencia lo tiene, o una tarea para validarlo."
+      },
+      {
+        "phase_number": 1,
+        "text": "El vendedor objetivo y por qué daría un descuento al grupo."
+      },
+      {
+        "phase_number": 1,
+        "text": "La propuesta de valor en una frase, frente a las alternativas del comprador."
+      },
+      {
+        "phase_number": 1,
+        "text": "El PR consolidado, versión 1."
+      },
+      {
+        "phase_number": 1,
+        "text": "La lista única de puntos no claros de la Preparación, cada uno asignado a una fase."
+      },
+      {
+        "phase_number": 2,
+        "text": "Las categorías con las que se empieza."
+      },
+      {
+        "phase_number": 2,
+        "text": "El tipo de vendedor y una lista de primeros candidatos."
+      },
+      {
+        "phase_number": 2,
+        "text": "El flujo de compra de punta a punta, incluido qué pasa si el grupo no se completa."
+      },
+      {
+        "phase_number": 2,
+        "text": "Quién guarda los fondos, cómo se paga al vendedor y cómo se devuelve el dinero."
+      },
+      {
+        "phase_number": 2,
+        "text": "Las consultas legales y tributarias necesarias, con responsable y fecha."
+      },
+      {
+        "phase_number": 2,
+        "text": "Qué se hace internamente y qué se terceriza."
+      },
+      {
+        "phase_number": 3,
+        "text": "El tamaño del mercado inicial, con su fuente, o la tarea para estimarlo."
+      },
+      {
+        "phase_number": 3,
+        "text": "Las alternativas y competidores principales, y la ventaja de GROUPAL frente a ellos."
+      },
+      {
+        "phase_number": 3,
+        "text": "El plan para los primeros 10 vendedores y los primeros 10 compradores."
+      },
+      {
+        "phase_number": 3,
+        "text": "Los canales de captación de cada lado."
+      },
+      {
+        "phase_number": 3,
+        "text": "Las métricas que vamos a seguir y cómo se define cada una."
+      },
+      {
+        "phase_number": 4,
+        "text": "El modelo de ingresos: quién paga la comisión, sobre qué importe y cuándo."
+      },
+      {
+        "phase_number": 4,
+        "text": "Una hoja de unidad económica consolidada, con cada valor validado o marcado [P] y su tarea."
+      },
+      {
+        "phase_number": 4,
+        "text": "Los supuestos del Excel que siguen sin evidencia."
+      },
+      {
+        "phase_number": 4,
+        "text": "El capital necesario por hito, aunque sea una primera estimación marcada [H]."
+      },
+      {
+        "phase_number": 4,
+        "text": "Los aportes y roles de cada participante, o la fecha para definirlos."
+      },
+      {
+        "phase_number": 4,
+        "text": "Los 5 riesgos principales con su mitigación."
+      }
+    ],
+    "blocks": [
+      {
+        "phase_number": 0,
+        "block_type": "unclear_points",
+        "title": "Lo que no queda claro de los documentos originales",
+        "instructions": "Se hace una sola vez, antes de la Fase 1, y se consolida en la primera reunión. Lee el modelo de negocio original, el Excel “Groupal Projections - Bolivia 2027(1).xlsx” y “Groupal: observaciones al modelo de negocio y proyecciones” (17/11/2026). Anota todo lo que no te queda claro, falta o no te convence. Una fila por punto; agrega las que necesites.\n\nPara revisar, pregúntate si queda claro: quién es el cliente y qué problema le resolvemos; qué se compra en grupo y por qué con nosotros; qué vendedores participan y por qué; cómo funcionan el pago, la entrega y las devoluciones; cómo gana dinero GROUPAL en cada pedido; quién hace qué; y cuánto capital se necesita y para qué.",
+        "config": {
+          "columns": [
+            {
+              "key": "document",
+              "label": "Documento y sección",
+              "type": "text"
+            },
+            {
+              "key": "unclear",
+              "label": "Qué no queda claro",
+              "type": "textarea"
+            },
+            {
+              "key": "why",
+              "label": "Por qué importa para la decisión",
+              "type": "textarea"
+            },
+            {
+              "key": "phase",
+              "label": "Fase en que se resuelve",
+              "type": "select",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            }
+          ],
+          "minRows": 1,
+          "maxRows": 40
+        }
+      },
+      {
+        "phase_number": 1,
+        "block_type": "press_release",
+        "title": "PR del futuro",
+        "instructions": "Cada participante redacta su propia nota de prensa ficticia, de máximo una página, situada 12 a 18 meses en el futuro. No describe logros reales: define la experiencia que queremos ofrecer. Escríbela antes de responder las preguntas y vuelve a ella al terminar la fase.\n\nTitular: ¿Qué habría conseguido GROUPAL para que su lanzamiento o crecimiento fuera noticia?\nCliente: ¿Quién utiliza GROUPAL y en qué situación de compra?\nProblema: ¿Qué dificultad tiene hoy el comprador para obtener mejores descuentos?\nSolución: ¿Cómo permite la compra en grupo acceder a descuentos que no se conseguirían individualmente?\nDiferenciación: ¿Por qué el cliente elegiría GROUPAL frente a comprar directamente o esperar una promoción?\nExperiencia: ¿Cómo encuentra una oferta, se une al grupo, confirma su compra y recibe el producto o servicio?\nResultados: ¿Qué ahorro, frecuencia de uso o satisfacción demostrarían el éxito?\nVoz del cliente: ¿Qué diría un comprador satisfecho? ¿Qué diría un vendedor satisfecho?",
+        "config": {
+          "fields": [
+            {
+              "key": "f1",
+              "label": "Titular",
+              "type": "textarea"
+            },
+            {
+              "key": "f2",
+              "label": "Lugar y fecha futura",
+              "type": "textarea"
+            },
+            {
+              "key": "f3",
+              "label": "Problema del cliente y contexto",
+              "type": "textarea"
+            },
+            {
+              "key": "f4",
+              "label": "Solución, experiencia y beneficio diferencial",
+              "type": "textarea"
+            },
+            {
+              "key": "f5",
+              "label": "Resultados que justificarían el éxito",
+              "type": "textarea"
+            },
+            {
+              "key": "f6",
+              "label": "Cita ficticia del comprador",
+              "type": "textarea"
+            },
+            {
+              "key": "f7",
+              "label": "Cita ficticia del vendedor",
+              "type": "textarea"
+            },
+            {
+              "key": "f8",
+              "label": "Invitación a utilizar GROUPAL",
+              "type": "textarea"
+            }
+          ],
+          "checklist": [
+            "Lo entendería un cliente que nunca escuchó de GROUPAL, sin palabras técnicas.",
+            "El beneficio del titular es para el cliente, no para GROUPAL.",
+            "Explica por qué el comprador esperaría o coordinaría un grupo en vez de comprar ya.",
+            "Explica por qué el vendedor daría el descuento.",
+            "Los resultados se pueden medir.",
+            "Lo que no pudiste escribir con lo que sabemos hoy quedó anotado en la Preparación."
+          ]
+        }
+      },
+      {
+        "phase_number": 2,
+        "block_type": "e2e_flow",
+        "title": "El flujo de compra de punta a punta",
+        "instructions": "Describe en tus palabras, paso a paso, cómo funciona una compra en GROUPAL: desde que un vendedor publica una oferta hasta que el comprador recibe el producto y GROUPAL cobra su comisión. Incluye qué pasa si el grupo no se completa.",
+        "config": {
+          "columns": [
+            {
+              "key": "flow",
+              "label": "El flujo de compra de punta a punta",
+              "type": "textarea"
+            }
+          ],
+          "minRows": 1,
+          "maxRows": 1
+        }
+      },
+      {
+        "phase_number": 4,
+        "block_type": "unit_economics",
+        "title": "Hoja de unidad económica",
+        "instructions": "Hoja de unidad económica. Una por cada categoría inicial. Completa con lo que diga el Excel y, en otra columna, lo que esté validado con evidencia real. Donde no haya dato validado, escribe [P].\n\nMargen de contribución = Comisión - Medio de pago - Incentivos - Soporte - Devoluciones - Impuestos\nPedidos de equilibrio al mes = (Costos fijos mensuales) / (Margen de contribución por pedido)",
+        "config": {
+          "columns": [
+            {
+              "key": "variable",
+              "label": "Variable (por pedido completado, salvo indicación)",
+              "type": "text"
+            },
+            {
+              "key": "model",
+              "label": "Según el Excel",
+              "type": "text"
+            },
+            {
+              "key": "validated",
+              "label": "Validado",
+              "type": "text"
+            },
+            {
+              "key": "source",
+              "label": "Fuente de lo validado",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            "Ticket promedio (Bs)",
+            "Descuento grupal promedio (%)",
+            "Comisión efectiva de GROUPAL (% del ticket)",
+            "Costo del medio de pago (% del ticket)",
+            "Incentivos y promociones (Bs)",
+            "Soporte y atención de reclamos (Bs)",
+            "Devoluciones y cancelaciones (Bs)",
+            "Impuestos sobre la comisión (Bs)",
+            "Margen de contribución (Bs)",
+            "Grupos que se completan (% de los abiertos)",
+            "Pedidos por comprador al mes",
+            "CAC comprador (Bs)",
+            "CAC vendedor (Bs)",
+            "Costos fijos mensuales (Bs)",
+            "Pedidos completados al mes para cubrir costos fijos"
+          ],
+          "minRows": 15,
+          "maxRows": 15
+        }
+      },
+      {
+        "phase_number": 4,
+        "block_type": "assumptions",
+        "title": "Contraste del Excel",
+        "instructions": "Anota los 5 supuestos del Excel que más mueven el resultado y cómo los validaríamos.",
+        "config": {
+          "columns": [
+            {
+              "key": "assumption",
+              "label": "Supuesto del Excel",
+              "type": "text"
+            },
+            {
+              "key": "value",
+              "label": "Valor en el Excel",
+              "type": "text"
+            },
+            {
+              "key": "evidence",
+              "label": "¿Hay evidencia? (sí / no)",
+              "type": "select",
+              "options": [
+                "sí",
+                "no"
+              ]
+            },
+            {
+              "key": "how",
+              "label": "Cómo lo validaríamos",
+              "type": "textarea"
+            }
+          ],
+          "minRows": 5,
+          "maxRows": 5
+        }
+      },
+      {
+        "phase_number": 4,
+        "block_type": "risk_register",
+        "title": "Registro de riesgos",
+        "instructions": "Registro de riesgos. Desarrolla las 5 razones de la pregunta 52. Probabilidad e impacto: alto, medio o bajo.",
+        "config": {
+          "columns": [
+            {
+              "key": "risk",
+              "label": "Riesgo",
+              "type": "textarea"
+            },
+            {
+              "key": "probability",
+              "label": "Probabilidad",
+              "type": "select",
+              "options": [
+                "alto",
+                "medio",
+                "bajo"
+              ]
+            },
+            {
+              "key": "impact",
+              "label": "Impacto",
+              "type": "select",
+              "options": [
+                "alto",
+                "medio",
+                "bajo"
+              ]
+            },
+            {
+              "key": "signal",
+              "label": "Señal temprana de que está ocurriendo",
+              "type": "textarea"
+            },
+            {
+              "key": "mitigation",
+              "label": "Cómo lo mitigaríamos",
+              "type": "textarea"
+            }
+          ],
+          "minRows": 5,
+          "maxRows": 5
+        }
+      },
+      {
+        "phase_number": 5,
+        "block_type": "press_release",
+        "title": "PR revisado",
+        "instructions": "Relee el PR consolidado versión 1 con todo lo acordado en las fases 2 a 4. Anota qué cambiarías y por qué.",
+        "config": {
+          "fields": [
+            {
+              "key": "f1",
+              "label": "Lo que cambiaría del PR",
+              "type": "textarea"
+            },
+            {
+              "key": "f2",
+              "label": "Por qué",
+              "type": "textarea"
+            }
+          ],
+          "checklist": []
+        }
+      },
+      {
+        "phase_number": 5,
+        "block_type": "hypotheses",
+        "title": "Hipótesis críticas y kill criteria",
+        "instructions": "Identifica entre 3 y 5 hipótesis sin las cuales GROUPAL no funciona. Para cada una, propón cómo probarla, qué resultado mínimo permite seguir y, antes de experimentar, qué resultado obligaría a ajustar o detener el proyecto (kill criterion). Una buena hipótesis se puede probar en semanas y con poco dinero.",
+        "config": {
+          "columns": [
+            {
+              "key": "hypothesis",
+              "label": "Hipótesis",
+              "type": "textarea"
+            },
+            {
+              "key": "why",
+              "label": "Por qué es indispensable",
+              "type": "textarea"
+            },
+            {
+              "key": "test",
+              "label": "Experimento o evidencia",
+              "type": "textarea"
+            },
+            {
+              "key": "go",
+              "label": "Criterio para seguir",
+              "type": "textarea"
+            },
+            {
+              "key": "kill",
+              "label": "Kill criterion",
+              "type": "textarea"
+            },
+            {
+              "key": "owner",
+              "label": "Responsable y fecha propuestos",
+              "type": "text"
+            }
+          ],
+          "minRows": 3,
+          "maxRows": 5
+        }
+      },
+      {
+        "phase_number": 5,
+        "block_type": "backwards_plan",
+        "title": "Trabajar hacia atrás",
+        "instructions": "Parte del mes 12 y retrocede hasta los próximos 7 días.",
+        "config": {
+          "columns": [
+            {
+              "key": "when",
+              "label": "Horizonte",
+              "type": "text"
+            },
+            {
+              "key": "question",
+              "label": "Pregunta a responder",
+              "type": "text"
+            },
+            {
+              "key": "answer",
+              "label": "Mi respuesta",
+              "type": "textarea"
+            }
+          ],
+          "rows": [
+            {
+              "when": "Mes 12",
+              "question": "¿Qué resultados debemos alcanzar y cómo los mediremos?"
+            },
+            {
+              "when": "Mes 6",
+              "question": "¿Qué hitos comerciales y operativos deben estar logrados?"
+            },
+            {
+              "when": "Mes 3",
+              "question": "¿Qué hipótesis deben estar validadas con evidencia?"
+            },
+            {
+              "when": "Mes 1",
+              "question": "¿Qué necesitamos probar o preparar primero?"
+            },
+            {
+              "when": "Próximos 7 días",
+              "question": "¿Qué acciones concretas acordamos, quién las ejecuta y cuándo?"
+            }
+          ],
+          "minRows": 5,
+          "maxRows": 5
+        }
+      },
+      {
+        "phase_number": 5,
+        "block_type": "scorecard",
+        "title": "Scorecard individual",
+        "instructions": "Puntúa de 1 a 5 solo cuando exista evidencia (1 = desfavorable; 5 = sólido). Sin evidencia, marca N/E. Un criterio lleno de respuestas [P] no puede tener un puntaje alto, aunque la idea parezca buena.",
+        "config": {
+          "columns": [
+            {
+              "key": "criterion",
+              "label": "Criterio",
+              "type": "text"
+            },
+            {
+              "key": "what",
+              "label": "Qué evalúa",
+              "type": "text"
+            },
+            {
+              "key": "origin",
+              "label": "Fase de origen",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "label": "Puntaje (1–5 o N/E)",
+              "type": "select",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "N/E"
+              ]
+            },
+            {
+              "key": "evidence",
+              "label": "Evidencia que lo respalda",
+              "type": "textarea"
+            }
+          ],
+          "rows": [
+            {
+              "criterion": "Problema real",
+              "what": "El comprador tiene el problema, seguido y con dolor.",
+              "origin": "1"
+            },
+            {
+              "criterion": "Disposición a comprar o pagar",
+              "what": "El comprador participa del grupo y el vendedor acepta la comisión.",
+              "origin": "1 y 4"
+            },
+            {
+              "criterion": "Ejecución",
+              "what": "Podemos operar pagos, entregas y reclamos sin fallar.",
+              "origin": "2"
+            },
+            {
+              "criterion": "Regulación y pagos",
+              "what": "Sabemos qué permisos y obligaciones aplican y cómo cumplirlos.",
+              "origin": "2"
+            },
+            {
+              "criterion": "Mercado",
+              "what": "Hay suficientes compradores, vendedores y categorías para crecer.",
+              "origin": "3"
+            },
+            {
+              "criterion": "Ventaja competitiva",
+              "what": "Hay algo difícil de copiar para otros.",
+              "origin": "3"
+            },
+            {
+              "criterion": "Adquisición",
+              "what": "Sabemos cómo conseguir ambos lados a un costo razonable.",
+              "origin": "3 y 4"
+            },
+            {
+              "criterion": "Economics",
+              "what": "Cada pedido completado deja margen y el CAC se recupera.",
+              "origin": "4"
+            },
+            {
+              "criterion": "Capital y gobierno",
+              "what": "Están claros el capital, los roles, la propiedad y cómo decidimos.",
+              "origin": "4"
+            }
+          ],
+          "minRows": 9,
+          "maxRows": 9
+        }
+      },
+      {
+        "phase_number": 5,
+        "block_type": "position",
+        "title": "Mi posición antes de la reunión final",
+        "instructions": "",
+        "config": {
+          "fields": [
+            {
+              "key": "decision",
+              "label": "Mi decisión hoy (GO / AJUSTAR / NO-GO)",
+              "type": "select",
+              "options": [
+                "GO",
+                "AJUSTAR",
+                "NO-GO"
+              ]
+            },
+            {
+              "key": "f2",
+              "label": "Por qué, en tres frases",
+              "type": "textarea"
+            },
+            {
+              "key": "f3",
+              "label": "Qué tendría que pasar para que cambie de opinión",
+              "type": "textarea"
+            },
+            {
+              "key": "f4",
+              "label": "Lo que yo validaría primero",
+              "type": "textarea"
+            }
+          ]
+        }
+      }
+    ],
+    "glossary": [
+      {
+        "term": "GMV",
+        "definition": "Valor total de lo que se vende a través de la plataforma. No es ingreso de GROUPAL."
+      },
+      {
+        "term": "Comisión efectiva",
+        "definition": "Lo que GROUPAL se queda, como % del GMV."
+      },
+      {
+        "term": "Ticket promedio",
+        "definition": "Monto promedio de un pedido."
+      },
+      {
+        "term": "Margen de contribución",
+        "definition": "Lo que queda de la comisión después de los costos variables de cada pedido."
+      },
+      {
+        "term": "CAC",
+        "definition": "Costo de conseguir un comprador o un vendedor activo."
+      },
+      {
+        "term": "TAM / SAM / SOM",
+        "definition": "Mercado total / mercado al que podemos llegar con nuestro modelo / porción que podemos capturar de forma realista."
+      },
+      {
+        "term": "Grupo completado",
+        "definition": "Grupo que alcanzó el mínimo y se convirtió en pedidos confirmados."
+      },
+      {
+        "term": "Recompra",
+        "definition": "Compradores que vuelven a comprar dentro de un período."
+      },
+      {
+        "term": "Puerta",
+        "definition": "Lista de definiciones que los 3 participantes deben acordar para pasar a la fase siguiente."
+      },
+      {
+        "term": "Hipótesis crítica",
+        "definition": "Algo que tiene que ser verdad para que el negocio funcione."
+      },
+      {
+        "term": "Kill criterion",
+        "definition": "Resultado definido de antemano que obliga a ajustar o detener el proyecto."
+      },
+      {
+        "term": "N/E",
+        "definition": "Sin evidencia: no se puede puntuar todavía."
+      }
+    ]
+  }
+}

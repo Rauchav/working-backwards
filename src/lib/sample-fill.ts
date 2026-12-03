@@ -18,9 +18,8 @@ export async function fillSample(db: SupabaseClient, ventureId: string, phase: n
   const now = new Date().toISOString();
   for (const uid of userIds) {
     const person = Math.max(order.indexOf(uid), 0);
-    const { data: done } = await db.from("answers").select("id").eq("venture_id", ventureId).eq("phase_number", phase)
-      .eq("round", ph.round).eq("user_id", uid).not("submitted_at", "is", null).limit(1);
-    if (done?.length) continue;
+    const { data: done } = await db.rpc("has_submitted", { v: ventureId, p: phase, r: ph.round, u: uid });
+    if (done) continue;
     const list = (qs ?? []).filter((q) => !ph.round_question_ids || ph.round_question_ids.includes(q.id));
     await db.from("answers").upsert(
       list.map((q, i) => ({ venture_id: ventureId, phase_number: phase, round: ph.round, question_id: q.id, user_id: uid, ...sampleAnswer(q.prompt, i, person), submitted_at: opts.submit ? now : null })),

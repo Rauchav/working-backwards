@@ -47,15 +47,15 @@ export async function submitPhase(ventureId: string, phase: number): Promise<Act
   const [{ data: answers }, { data: blocks }, { data: responses }] = await Promise.all([
     supabase.from("answers").select("body, tag, evidence, pending_data").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", ph!.round).eq("user_id", user.id),
     ph!.round === 1
-      ? supabase.from("content_blocks").select("id, block_type, version_id").eq("venture_id", ventureId).eq("phase_number", phase)
-      : Promise.resolve({ data: [] as { id: string; block_type: string; version_id: string }[] }),
+      ? supabase.from("content_blocks").select("id, block_type, version_id, config").eq("venture_id", ventureId).eq("phase_number", phase)
+      : Promise.resolve({ data: [] as { id: string; block_type: string; version_id: string; config: Record<string, unknown> }[] }),
     supabase.from("block_responses").select("block_id, data").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", ph!.round).eq("user_id", user.id),
   ]);
   const { data: v } = await supabase.from("ventures").select("content_version_id").eq("id", ventureId).single();
   const errors = (answers ?? []).flatMap((a) => validateAnswer({ ...a, tag: a.tag as Tag | null }).errors);
   for (const b of (blocks ?? []).filter((b) => b.version_id === v?.content_version_id)) {
     const r = responses?.find((x) => x.block_id === b.id);
-    errors.push(...validateBlock(b.block_type as BlockType, r?.data as BlockData).errors);
+    errors.push(...validateBlock(b.block_type as BlockType, r?.data as BlockData, b.config).errors);
   }
   if (errors.length) return { ok: false, error: `Corrige ${errors.length} alerta(s) antes de enviar.` };
   const { error } = await supabase.rpc("submit_phase", { v: ventureId, p: phase });

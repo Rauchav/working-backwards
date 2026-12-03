@@ -4,6 +4,7 @@
 export type Tag = "C" | "H" | "D" | "P";
 export type Role = "consolidator" | "facilitator" | "partner";
 export type BlockType =
+  | "unclear_points"
   | "press_release"
   | "e2e_flow"
   | "unit_economics"
@@ -117,8 +118,8 @@ export const PHASES: PhaseSpec[] = [
     short: "Preparación",
     objective: "Anotar lo que no queda claro de los documentos de la idea y asignar cada punto a una fase.",
     sections: ["Dudas sobre los documentos"],
-    questionRange: [3, 8],
-    blocks: [],
+    questionRange: [0, 8],
+    blocks: ["unclear_points"],
     hasGate: false,
     agenda: AGENDA_90,
   },
@@ -205,6 +206,19 @@ export type BlockSpec = {
 const SCORE_OPTIONS = ["1", "2", "3", "4", "5", "N/E"];
 
 export const BLOCK_TYPES: Record<BlockType, BlockSpec> = {
+  unclear_points: {
+    label: "Puntos no claros de los documentos",
+    description: "Anota todo lo que no te queda claro, falta o no te convence de los documentos de la idea. Una fila por punto.",
+    kind: "table",
+    columns: [
+      { key: "document", label: "Documento y sección", type: "text" },
+      { key: "unclear", label: "Qué no queda claro", type: "textarea" },
+      { key: "why", label: "Por qué importa para la decisión", type: "textarea" },
+      { key: "phase", label: "Fase en que se resuelve", type: "select", options: ["1", "2", "3", "4", "5"] },
+    ],
+    minRows: 1,
+    maxRows: 30,
+  },
   press_release: {
     label: "Comunicado de prensa del futuro",
     description: "Escribe, en una página, la noticia del lanzamiento como si ya hubiera ocurrido. En lenguaje del cliente.",
@@ -413,3 +427,31 @@ export const CONSOLIDATION_STATES = {
 export type ConsolidationState = keyof typeof CONSOLIDATION_STATES;
 
 export const MIN_HOURS_DELIVERY_BEFORE_MEETING = 48;
+
+/**
+ * A block's effective spec: the method's defaults overridden by the idea's own content (`config`):
+ * fields, columns, checklist, rows (string = first column, object = several prefilled cells), minRows, maxRows.
+ */
+export type ResolvedBlock = BlockSpec & { rows: Record<string, string>[] };
+export function resolveBlock(type: BlockType, config?: Record<string, unknown> | null): ResolvedBlock {
+  const spec = BLOCK_TYPES[type];
+  const c = config ?? {};
+  const fieldList = (v: unknown): FieldSpec[] | undefined =>
+    Array.isArray(v) && v.length
+      ? v.filter((f) => f && typeof f.key === "string" && typeof f.label === "string")
+          .map((f) => ({ key: f.key, label: f.label, type: f.type ?? "textarea", options: f.options, help: f.help }))
+      : undefined;
+  const fields = fieldList(c.fields) ?? spec.fields;
+  const columns = fieldList(c.columns) ?? spec.columns;
+  const first = columns?.[0]?.key ?? "label";
+  const rawRows = Array.isArray(c.rows) ? c.rows : spec.defaultRows ?? [];
+  return {
+    ...spec,
+    fields,
+    columns,
+    checklist: Array.isArray(c.checklist) ? (c.checklist as string[]) : spec.checklist,
+    minRows: typeof c.minRows === "number" ? c.minRows : spec.minRows,
+    maxRows: typeof c.maxRows === "number" ? c.maxRows : spec.maxRows,
+    rows: rawRows.map((r) => (typeof r === "string" ? { [first]: r } : (r as Record<string, string>))),
+  };
+}

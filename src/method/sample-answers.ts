@@ -1,5 +1,5 @@
 // Varied example answers for test ideas: produce a mix of Coinciden / Difieren / Nadie sabe.
-import { BLOCK_TYPES, type BlockType, type Tag } from "./blueprint";
+import { resolveBlock, type BlockType, type Tag } from "./blueprint";
 import type { BlockData } from "@/lib/validation";
 
 export function sampleAnswer(prompt: string, qIndex: number, person: number) {
@@ -22,20 +22,20 @@ export function sampleAnswer(prompt: string, qIndex: number, person: number) {
 }
 
 export function sampleBlock(type: BlockType, config: Record<string, unknown> | null, person: number): BlockData {
-  const spec = BLOCK_TYPES[type];
+  const spec = resolveBlock(type, config);
   if (spec.kind === "fields") {
     return {
       fields: Object.fromEntries(spec.fields!.map((f) => [f.key, f.type === "select" ? f.options![person % f.options!.length] : `${f.label} de ejemplo (participante ${person + 1}).`])),
       checklist: spec.checklist?.map(() => true),
     };
   }
-  const preset = ((config?.rows as string[]) ?? spec.defaultRows ?? []).slice(0, spec.maxRows);
+  const preset = spec.rows.slice(0, spec.maxRows);
   const n = Math.max(spec.minRows ?? 1, preset.length);
   return {
     rows: Array.from({ length: n }, (_, i) =>
-      Object.fromEntries(spec.columns!.map((c, ci) => [
+      Object.fromEntries(spec.columns!.map((c) => [
         c.key,
-        ci === 0 && preset[i] ? preset[i]
+        preset[i]?.[c.key] ? preset[i][c.key]
           : c.key === "score" ? String(((i + person) % 3) + 1)
           : c.type === "select" ? c.options![(i + person) % c.options!.length]
           : `${c.label} ${i + 1} (ejemplo)`,

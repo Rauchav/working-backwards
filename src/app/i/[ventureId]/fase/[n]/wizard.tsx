@@ -72,7 +72,7 @@ export function Wizard(props: {
   };
 
   const checks = questions.map((q) => ({ q, c: validateAnswer(answers[q.id]) }));
-  const blockChecks = blocks.map((b) => ({ b, c: validateBlock(b.block_type as BlockType, blockData[b.id]) }));
+  const blockChecks = blocks.map((b) => ({ b, c: validateBlock(b.block_type as BlockType, blockData[b.id], b.config) }));
   const errorCount = checks.reduce((n, x) => n + x.c.errors.length, 0) + blockChecks.reduce((n, x) => n + x.c.errors.length, 0);
   const answered = questions.filter((q) => answers[q.id].body.trim() && answers[q.id].tag).length;
 
@@ -140,9 +140,9 @@ export function Wizard(props: {
       {step.kind === "block" && (
         <section className="space-y-3">
           <h2 className="text-xl font-black text-navy">{step.block.title}</h2>
-          <p className="text-sm">{step.block.instructions}</p>
+          <p className="whitespace-pre-line text-sm">{step.block.instructions}</p>
           <BlockEditor type={step.block.block_type as BlockType} config={step.block.config} data={blockData[step.block.id]} onChange={(d) => setBlock(step.block.id, d)} />
-          <Alerts check={validateBlock(step.block.block_type as BlockType, blockData[step.block.id])} />
+          <Alerts check={validateBlock(step.block.block_type as BlockType, blockData[step.block.id], step.block.config)} />
         </section>
       )}
 

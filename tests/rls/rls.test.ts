@@ -216,3 +216,24 @@ describe("publicación de contenido", () => {
     expect(cur.content_version_id).toBe(ver2);
   });
 });
+
+describe("fases solo con bloques", () => {
+  it("enviar un bloque cuenta como entrega y habilita la consolidación", async () => {
+    const B0 = id(130);
+    await db.exec(`
+      insert into content_blocks (id, version_id, venture_id, phase_number, block_type, title) values ('${B0}', '${VER1}', '${V1}', 0, 'unclear_points', 'Puntos no claros');
+      update venture_phases set status = 'open' where venture_id = '${V1}' and phase_number = 0;
+      update venture_phases set status = 'locked' where venture_id = '${V1}' and phase_number = 1;`);
+    // nothing written yet: submit must fail
+    await expect(as(db, SOCIO, `select submit_phase($1, 0)`, [V1])).rejects.toThrow(/incomplete_answers/);
+    for (const u of [CONS, FACI, SOCIO]) {
+      await as(db, u, `insert into block_responses (venture_id, phase_number, block_id, user_id, data) values ($1, 0, $2, $3, '{"rows":[{"unclear":"x"}]}')`, [V1, B0, u]);
+      await as(db, u, `select submit_phase($1, 0)`, [V1]);
+    }
+    const prog = await as<{ submitted: boolean }>(db, CONS, `select submitted from phase_progress($1, 0)`, [V1]);
+    expect(prog.every((p) => p.submitted)).toBe(true);
+    await as(db, CONS, `select start_consolidation($1, 0)`, [V1]);
+    expect(await as(db, OUTSIDER, `select has_submitted($1, 0, 1, $2) as s`, [V1, SOCIO])).toEqual([{ s: false }]);
+    await expect(as(db, null, `select has_submitted($1, 0, 1, $2)`, [V1, SOCIO])).rejects.toThrow(/permission denied/);
+  });
+});

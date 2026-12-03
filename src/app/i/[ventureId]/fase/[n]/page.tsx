@@ -51,7 +51,8 @@ export default async function PhasePage({ params }: { params: Promise<{ ventureI
       evidence: cur?.evidence ?? before?.evidence ?? "", pending_data: cur?.pending_data ?? before?.pending_data ?? "",
     };
   }
-  const submitted = !!mine?.some((a) => a.round === phase.round && a.submitted_at);
+  const { data: submittedRpc } = await supabase.rpc("has_submitted", { v: ventureId, p: phaseNumber, r: phase.round, u: user.id });
+  const submitted = !!submittedRpc;
   const wb: WizardBlock[] = (blocks ?? []).map((b) => ({ ...b, data: myBlocks?.find((r) => r.block_id === b.id)?.data ?? null }));
 
   return (
