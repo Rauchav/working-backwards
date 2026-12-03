@@ -23,7 +23,7 @@ export async function freshDb() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   const dir = join(process.cwd(), "supabase/migrations");
-  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql") && !f.includes("storage")).sort()) {
     await db.exec(readFileSync(join(dir, f), "utf8"));
   }
   return db;

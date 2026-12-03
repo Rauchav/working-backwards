@@ -1,0 +1,746 @@
+{
+  "format": "working-backwards.pack",
+  "schema_version": 1,
+  "venture": {
+    "name": "Lavandería a Domicilio (ejemplo)",
+    "brief": {
+      "name": "Lavandería a Domicilio (ejemplo)",
+      "one_liner": "Servicio que recoge, lava y entrega ropa en 48 h para hogares ocupados.",
+      "unit_variables": "Ticket promedio por pedido\nCosto de lavado por kg\nCosto de transporte por pedido\nCosto de adquisición de cliente"
+    },
+    "theme": {}
+  },
+  "content": {
+    "phases": [
+      {
+        "phase_number": 0,
+        "title": "Preparación",
+        "objective": "Anotar lo que no queda claro de los documentos de la idea y asignar cada punto a una fase.",
+        "sections": [
+          "Dudas sobre los documentos"
+        ]
+      },
+      {
+        "phase_number": 1,
+        "title": "Fase 1 · Cliente, problema y propuesta de valor",
+        "objective": "Acordar el cliente objetivo, el problema y la propuesta de valor (lado comprador y lado vendedor si aplica).",
+        "sections": [
+          "Cliente",
+          "Problema",
+          "Propuesta de valor",
+          "Otros lados del modelo"
+        ]
+      },
+      {
+        "phase_number": 2,
+        "title": "Fase 2 · Modelo, oferta y operación",
+        "objective": "Definir el modelo, la oferta y la operación de punta a punta (pago, entrega, posventa), la regulación y las capacidades necesarias.",
+        "sections": [
+          "Modelo y oferta",
+          "Operación de punta a punta",
+          "Pago, entrega y posventa",
+          "Regulación y cumplimiento",
+          "Capacidades"
+        ]
+      },
+      {
+        "phase_number": 3,
+        "title": "Fase 3 · Mercado, competencia y crecimiento",
+        "objective": "Dimensionar el mercado del segmento acordado, entender la competencia y cómo conseguir los primeros clientes y su recurrencia.",
+        "sections": [
+          "Tamaño de mercado",
+          "Competencia",
+          "Primeros clientes",
+          "Recurrencia"
+        ]
+      },
+      {
+        "phase_number": 4,
+        "title": "Fase 4 · Economía, capital y riesgos",
+        "objective": "Contrastar la unidad económica y los supuestos del modelo financiero, estimar el capital por hito y registrar los riesgos.",
+        "sections": [
+          "Unidad económica",
+          "Supuestos del modelo financiero",
+          "Capital",
+          "Riesgos"
+        ]
+      },
+      {
+        "phase_number": 5,
+        "title": "Fase 5 · Hipótesis y decisión",
+        "objective": "Definir las hipótesis críticas con kill criterion, el plan hacia atrás y el scorecard, y tomar la decisión GO / AJUSTAR / NO-GO.",
+        "sections": [
+          "Comunicado revisado",
+          "Hipótesis críticas",
+          "Plan hacia atrás",
+          "Scorecard",
+          "Decisión"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "phase_number": 0,
+        "section": "Dudas sobre los documentos",
+        "code": "F0.1",
+        "prompt": "¿Qué parte de la descripción de Lavandería a Domicilio (ejemplo) no te queda clara?",
+        "why": "Si no entendemos lo mismo, discutiremos cosas distintas.",
+        "good_example": "“No está claro si Lavandería a Domicilio (ejemplo) cobra al comprador, al vendedor o a ambos.”",
+        "bad_example": "“Todo claro.” (sin revisar los documentos)"
+      },
+      {
+        "phase_number": 0,
+        "section": "Dudas sobre los documentos",
+        "code": "F0.2",
+        "prompt": "¿Qué cifra de los documentos de referencia te genera dudas y por qué?",
+        "why": "Las cifras dudosas se convierten en hipótesis a validar.",
+        "good_example": "“El costo de adquisición de 2 USD por cliente parece bajo para el canal propuesto.” [H]",
+        "bad_example": "“Los números están bien.”"
+      },
+      {
+        "phase_number": 0,
+        "section": "Dudas sobre los documentos",
+        "code": "F0.3",
+        "prompt": "¿Qué falta en los documentos para poder evaluar Lavandería a Domicilio (ejemplo)?",
+        "why": "Lo que falta se asigna a una fase o a una tarea.",
+        "good_example": "“No hay información de competidores en la ciudad inicial.” [P]",
+        "bad_example": "“Nada.”"
+      },
+      {
+        "phase_number": 0,
+        "section": "Dudas sobre los documentos",
+        "code": "F0.4",
+        "prompt": "¿En qué fase debería resolverse cada duda que anotaste?",
+        "why": "El Consolidador unifica la lista y asigna cada punto a una fase.",
+        "good_example": "“Precio → Fase 2; tamaño de mercado → Fase 3.”",
+        "bad_example": "“Las vemos después.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Cliente",
+        "code": "F1.1",
+        "prompt": "¿Quién es exactamente el cliente objetivo de Lavandería a Domicilio (ejemplo)? Describe a una persona o empresa concreta.",
+        "why": "Un cliente difuso produce una propuesta difusa.",
+        "good_example": "“Dueñas de cafeterías independientes de 1 a 3 locales en la ciudad inicial.” [H]",
+        "bad_example": "“Todo el mundo.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Cliente",
+        "code": "F1.2",
+        "prompt": "¿Cuántos clientes así existen en el mercado inicial? Indica la fuente.",
+        "why": "Saber si el segmento es suficiente antes de profundizar.",
+        "good_example": "“~1.200 locales según el registro municipal 2025.” [C] con enlace.",
+        "bad_example": "“Muchísimos.” [C] sin fuente."
+      },
+      {
+        "phase_number": 1,
+        "section": "Cliente",
+        "code": "F1.3",
+        "prompt": "¿Qué hace hoy ese cliente para resolver su necesidad?",
+        "why": "La alternativa actual es tu verdadera competencia.",
+        "good_example": "“Lo resuelve por WhatsApp con 2 proveedores de confianza.” [H] entrevistas pendientes.",
+        "bad_example": "“Nada, no hay solución.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Problema",
+        "code": "F1.4",
+        "prompt": "¿Cuál es el problema principal que Lavandería a Domicilio (ejemplo) resuelve, en palabras del cliente?",
+        "why": "El comunicado de prensa se apoya en este problema.",
+        "good_example": "“Pierdo 4 horas por semana coordinando pedidos.” (cita de entrevista) [C]",
+        "bad_example": "“Falta de digitalización del sector.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Problema",
+        "code": "F1.5",
+        "prompt": "¿Con qué frecuencia ocurre el problema y cuánto le cuesta al cliente (tiempo o dinero, con unidad y período)?",
+        "why": "Problemas raros o baratos no justifican pagar.",
+        "good_example": "“Semanal; ~200 USD/mes en mermas.” [H]",
+        "bad_example": "“Ocurre mucho y cuesta caro.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Problema",
+        "code": "F1.6",
+        "prompt": "¿Qué evidencia tenemos de que el problema es real?",
+        "why": "Distingue lo comprobado de lo que creemos.",
+        "good_example": "“8 de 10 entrevistados lo mencionaron sin preguntarles.” [C]",
+        "bad_example": "“Es obvio.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Propuesta de valor",
+        "code": "F1.7",
+        "prompt": "Escribe la propuesta de valor de Lavandería a Domicilio (ejemplo) en una sola frase.",
+        "why": "Es el acuerdo central de la puerta de esta fase.",
+        "good_example": "“Lavandería a Domicilio (ejemplo) te ahorra X porque Y, sin Z.” [D]",
+        "bad_example": "Un párrafo con cinco beneficios."
+      },
+      {
+        "phase_number": 1,
+        "section": "Propuesta de valor",
+        "code": "F1.8",
+        "prompt": "¿Por qué el cliente elegiría Lavandería a Domicilio (ejemplo) en vez de su alternativa actual?",
+        "why": "Sin una razón fuerte no hay cambio de hábito.",
+        "good_example": "“Porque es más barato y llega el mismo día.” [H]",
+        "bad_example": "“Porque es mejor.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Propuesta de valor",
+        "code": "F1.9",
+        "prompt": "¿Qué NO hará Lavandería a Domicilio (ejemplo) (lo que queda fuera de la propuesta)?",
+        "why": "Decir que no enfoca la oferta.",
+        "good_example": "“No haremos entregas fuera de la ciudad el primer año.” [D]",
+        "bad_example": "“Haremos de todo.”"
+      },
+      {
+        "phase_number": 1,
+        "section": "Otros lados del modelo",
+        "code": "F1.10",
+        "prompt": "Si el modelo tiene más de un lado (por ejemplo, quien vende u opera), ¿qué gana cada lado al participar?",
+        "why": "En modelos de varios lados todos deben ganar.",
+        "good_example": "“El vendedor gana clientes nuevos sin costo fijo.” [H]",
+        "bad_example": "No aplica (sin explicar por qué)."
+      },
+      {
+        "phase_number": 2,
+        "section": "Modelo y oferta",
+        "code": "F2.1",
+        "prompt": "¿Qué oferta concreta lanzará Lavandería a Domicilio (ejemplo) primero (producto, servicio o categorías)?",
+        "why": "Empezar acotado reduce riesgo.",
+        "good_example": "“Solo 2 categorías: A y B.” [D]",
+        "bad_example": "“Todo el catálogo.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Modelo y oferta",
+        "code": "F2.2",
+        "prompt": "¿Cómo gana dinero Lavandería a Domicilio (ejemplo) y quién paga?",
+        "why": "Base de la unidad económica de la Fase 4.",
+        "good_example": "“Comisión del 12 % por transacción, la paga el vendedor.” [D]",
+        "bad_example": "“Con publicidad y más.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Modelo y oferta",
+        "code": "F2.3",
+        "prompt": "¿Cuál es el precio o la tarifa inicial, con moneda y período?",
+        "why": "Toda cifra lleva unidad, moneda y período.",
+        "good_example": "“9 USD/mes por usuario.” [H] fuente: comparativa de 3 competidores.",
+        "bad_example": "“Barato.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Modelo y oferta",
+        "code": "F2.4",
+        "prompt": "¿Qué condiciones comerciales aplican (mínimos, permanencia, descuentos)?",
+        "why": "Las condiciones cambian la conversión y el flujo de caja.",
+        "good_example": "“Sin permanencia; mínimo de compra 20 USD.” [D]",
+        "bad_example": "“Las normales.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Operación de punta a punta",
+        "code": "F2.5",
+        "prompt": "Describe el recorrido completo de un cliente con Lavandería a Domicilio (ejemplo), del descubrimiento a la posventa.",
+        "why": "Completa el flujo de punta a punta de esta fase.",
+        "good_example": "“Ve un anuncio → se registra → pide → paga → recibe → califica.”",
+        "bad_example": "“Se registra y compra.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Operación de punta a punta",
+        "code": "F2.6",
+        "prompt": "¿Qué pasa si algo sale mal en el paso más crítico?",
+        "why": "Los procesos se diseñan para el caso malo.",
+        "good_example": "“Si el pedido llega tarde, se reembolsa el envío en 24 h.” [D]",
+        "bad_example": "“No debería fallar.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Operación de punta a punta",
+        "code": "F2.7",
+        "prompt": "¿Qué partes de la operación hará Lavandería a Domicilio (ejemplo) y cuáles tercerizará?",
+        "why": "Define costos y capacidades necesarias.",
+        "good_example": "“Tercerizamos la entrega con un operador logístico.” [D]",
+        "bad_example": "“Lo hacemos todo nosotros.” sin evaluar."
+      },
+      {
+        "phase_number": 2,
+        "section": "Pago, entrega y posventa",
+        "code": "F2.8",
+        "prompt": "¿Cómo pagará el cliente y cuándo recibe el dinero Lavandería a Domicilio (ejemplo)?",
+        "why": "El ciclo de caja define necesidad de capital.",
+        "good_example": "“Tarjeta y transferencia; liquidación a 48 h.” [H]",
+        "bad_example": "“Pagan.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Pago, entrega y posventa",
+        "code": "F2.9",
+        "prompt": "¿Cómo se entrega el producto o servicio y en qué plazo?",
+        "why": "La entrega es parte de la propuesta de valor.",
+        "good_example": "“En 24 h dentro de la zona A.” [H]",
+        "bad_example": "“Rápido.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Pago, entrega y posventa",
+        "code": "F2.10",
+        "prompt": "¿Cómo se atienden reclamos, devoluciones y soporte?",
+        "why": "La posventa construye la recurrencia.",
+        "good_example": "“Soporte por chat de 9 a 18 h; devoluciones en 7 días.” [D]",
+        "bad_example": "“Por WhatsApp cuando haya tiempo.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Regulación y cumplimiento",
+        "code": "F2.11",
+        "prompt": "¿Qué permisos o licencias necesita Lavandería a Domicilio (ejemplo) para operar en el mercado inicial?",
+        "why": "Lo regulado puede bloquear el lanzamiento.",
+        "good_example": "“Licencia municipal de funcionamiento; consulta con abogado pendiente.” [P]",
+        "bad_example": "“Ninguno.” sin verificar."
+      },
+      {
+        "phase_number": 2,
+        "section": "Regulación y cumplimiento",
+        "code": "F2.12",
+        "prompt": "¿Qué obligaciones tributarias y de facturación aplican?",
+        "why": "Impactan precio y margen.",
+        "good_example": "“Pendiente de consultar con contador.” [P]",
+        "bad_example": "Dejar vacío."
+      },
+      {
+        "phase_number": 2,
+        "section": "Regulación y cumplimiento",
+        "code": "F2.13",
+        "prompt": "¿Qué datos personales tratará Lavandería a Domicilio (ejemplo) y cómo se protegen?",
+        "why": "Protección de datos y del consumidor.",
+        "good_example": "“Nombre, teléfono y dirección; consentimiento en el registro.” [D]",
+        "bad_example": "“Los normales.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Regulación y cumplimiento",
+        "code": "F2.14",
+        "prompt": "¿Qué normas de protección al consumidor aplican (garantías, información, contratos)?",
+        "why": "Evita sanciones y reclamos.",
+        "good_example": "“Garantía legal de 6 meses; términos visibles antes de pagar.” [H]",
+        "bad_example": "“No aplica.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Capacidades",
+        "code": "F2.15",
+        "prompt": "¿Qué capacidades ya tiene el equipo para operar Lavandería a Domicilio (ejemplo)?",
+        "why": "Lo que ya existe reduce riesgo y capital.",
+        "good_example": "“Experiencia en ventas B2B (2 socios) y un desarrollador.” [C]",
+        "bad_example": "“Todas.”"
+      },
+      {
+        "phase_number": 2,
+        "section": "Capacidades",
+        "code": "F2.16",
+        "prompt": "¿Qué capacidades faltan y cómo se conseguirán (contratar, aliarse, tercerizar)?",
+        "why": "Las brechas se convierten en tareas y costos.",
+        "good_example": "“Falta logística: alianza con operador X.” [H]",
+        "bad_example": "“Ya veremos.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Tamaño de mercado",
+        "code": "F3.1",
+        "prompt": "¿Cuál es el mercado total para el segmento y la zona acordados? Indica cifra, unidad, período y fuente.",
+        "why": "Solo el segmento ya acordado, no “todo el país”.",
+        "good_example": "“1.200 locales × 150 USD/mes = 2,2 M USD/año.” [H] fuente: registro municipal.",
+        "bad_example": "“Un mercado de miles de millones.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Tamaño de mercado",
+        "code": "F3.2",
+        "prompt": "¿Qué parte de ese mercado puede alcanzar Lavandería a Domicilio (ejemplo) con su canal y oferta actuales?",
+        "why": "El mercado alcanzable es más pequeño que el total.",
+        "good_example": "“~40 % del segmento usa el canal digital.” [H]",
+        "bad_example": "“Todo.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Tamaño de mercado",
+        "code": "F3.3",
+        "prompt": "¿Qué parte puede capturar Lavandería a Domicilio (ejemplo) en 12 a 18 meses? Explica el cálculo.",
+        "why": "Base del comunicado de prensa y del capital.",
+        "good_example": "“5 % del alcanzable = 24 clientes.” [H]",
+        "bad_example": "“El 30 % del mercado.” sin cálculo."
+      },
+      {
+        "phase_number": 3,
+        "section": "Competencia",
+        "code": "F3.4",
+        "prompt": "¿Quiénes son los competidores directos de Lavandería a Domicilio (ejemplo)? (nombres y enlaces)",
+        "why": "Saber contra quién se compite.",
+        "good_example": "“A (enlace), B (enlace).” [C]",
+        "bad_example": "“No hay competencia.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Competencia",
+        "code": "F3.5",
+        "prompt": "¿Cuáles son las alternativas indirectas (hacerlo uno mismo, no hacer nada, otra categoría)?",
+        "why": "A menudo la alternativa real es no hacer nada.",
+        "good_example": "“Hoja de cálculo propia.” [H]",
+        "bad_example": "Dejar vacío."
+      },
+      {
+        "phase_number": 3,
+        "section": "Competencia",
+        "code": "F3.6",
+        "prompt": "¿En qué será Lavandería a Domicilio (ejemplo) claramente mejor y en qué será peor que la competencia?",
+        "why": "Honestidad sobre las desventajas.",
+        "good_example": "“Mejor en rapidez; peor en variedad.” [H]",
+        "bad_example": "“Mejor en todo.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Competencia",
+        "code": "F3.7",
+        "prompt": "¿Qué tan fácil es que un competidor copie la propuesta de Lavandería a Domicilio (ejemplo)?",
+        "why": "Define la defensa a mediano plazo.",
+        "good_example": "“Fácil de copiar; la ventaja es la red de proveedores.” [H]",
+        "bad_example": "“Imposible de copiar.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Primeros clientes",
+        "code": "F3.8",
+        "prompt": "¿Cómo conseguirá Lavandería a Domicilio (ejemplo) sus primeros 10 clientes? Nombra canales concretos.",
+        "why": "Los primeros clientes rara vez llegan solos.",
+        "good_example": "“Venta directa a 30 locales de la lista de contactos.” [D]",
+        "bad_example": "“Con marketing digital.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Primeros clientes",
+        "code": "F3.9",
+        "prompt": "¿Cuánto costará conseguir cada cliente (costo de adquisición), con moneda?",
+        "why": "Se contrasta en la Fase 4.",
+        "good_example": "“~15 USD por cliente con anuncios locales.” [H]",
+        "bad_example": "“Poco.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Primeros clientes",
+        "code": "F3.10",
+        "prompt": "Si el modelo tiene otro lado (vendedores, operadores), ¿cómo se consiguen los primeros de ese lado?",
+        "why": "En modelos de dos lados hay que arrancar ambos.",
+        "good_example": "“Acuerdo con 5 proveedores antes del lanzamiento.” [D]",
+        "bad_example": "“Vendrán solos.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Recurrencia",
+        "code": "F3.11",
+        "prompt": "¿Con qué frecuencia volverá a comprar un cliente de Lavandería a Domicilio (ejemplo)?",
+        "why": "La recurrencia define el valor del cliente.",
+        "good_example": "“Semanal.” [H] fuente: entrevistas.",
+        "bad_example": "“Siempre.”"
+      },
+      {
+        "phase_number": 3,
+        "section": "Recurrencia",
+        "code": "F3.12",
+        "prompt": "¿Qué hará Lavandería a Domicilio (ejemplo) para que el cliente vuelva y recomiende?",
+        "why": "Retener es más barato que adquirir.",
+        "good_example": "“Programa de referidos con 1 mes gratis.” [D]",
+        "bad_example": "“Dar buen servicio.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Unidad económica",
+        "code": "F4.1",
+        "prompt": "¿Cuánto gana Lavandería a Domicilio (ejemplo) por cada venta después de costos variables (margen de contribución), con moneda?",
+        "why": "Si cada venta pierde dinero, crecer empeora el problema.",
+        "good_example": "“4,2 USD por pedido.” [H] fuente: hoja de unidad económica.",
+        "bad_example": "“Positivo.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Unidad económica",
+        "code": "F4.2",
+        "prompt": "¿Cuántas ventas por mes se necesitan para cubrir los costos fijos (punto de equilibrio)?",
+        "why": "Indica si la meta es alcanzable.",
+        "good_example": "“1.900 pedidos/mes.” [H]",
+        "bad_example": "“Pocas.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Unidad económica",
+        "code": "F4.3",
+        "prompt": "¿Cuánto vale un cliente a lo largo de su vida frente a lo que cuesta conseguirlo?",
+        "why": "Relación valor del cliente / costo de adquisición.",
+        "good_example": "“Valor 120 USD vs costo 15 USD.” [H]",
+        "bad_example": "“Vale mucho.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Supuestos del modelo financiero",
+        "code": "F4.4",
+        "prompt": "¿Cuáles son los 3 supuestos del modelo financiero que más mueven el resultado?",
+        "why": "Ahí hay que concentrar la validación.",
+        "good_example": "“Conversión, ticket y frecuencia.” [H]",
+        "bad_example": "“Todos importan.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Supuestos del modelo financiero",
+        "code": "F4.5",
+        "prompt": "¿Qué supuesto del modelo te parece menos realista y por qué?",
+        "why": "Contrastar el modelo con la realidad.",
+        "good_example": "“Una conversión del 8 % es alta frente al 2 % típico del sector.” [H] fuente.",
+        "bad_example": "“Todo está bien.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Supuestos del modelo financiero",
+        "code": "F4.6",
+        "prompt": "¿Qué pasa con el resultado si el supuesto principal es la mitad de lo esperado?",
+        "why": "Prueba de estrés del modelo.",
+        "good_example": "“El equilibrio pasa del mes 10 al 22.” [H]",
+        "bad_example": "“No pasará.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Capital",
+        "code": "F4.7",
+        "prompt": "¿Cuánto capital se necesita para llegar al primer hito y para qué, con moneda?",
+        "why": "Capital por hito, no un número global.",
+        "good_example": "“30.000 USD para 6 meses: 60 % equipo, 40 % marketing.” [H]",
+        "bad_example": "“Lo que se pueda.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Capital",
+        "code": "F4.8",
+        "prompt": "¿De dónde vendrá ese capital y en qué condiciones?",
+        "why": "Define la viabilidad financiera.",
+        "good_example": "“Aporte de socios 50 %, préstamo 50 %.” [D]",
+        "bad_example": "“De inversionistas.” sin nombres."
+      },
+      {
+        "phase_number": 4,
+        "section": "Riesgos",
+        "code": "F4.9",
+        "prompt": "¿Cuál es el riesgo que más te preocupa de Lavandería a Domicilio (ejemplo) y cómo se mitiga?",
+        "why": "Alimenta el registro de riesgos.",
+        "good_example": "“Dependencia de un proveedor; buscar un segundo.” [H]",
+        "bad_example": "“No hay riesgos.”"
+      },
+      {
+        "phase_number": 4,
+        "section": "Riesgos",
+        "code": "F4.10",
+        "prompt": "¿Qué tendría que pasar para que Lavandería a Domicilio (ejemplo) fracase en el primer año?",
+        "why": "Pensar el fracaso por adelantado (pre-mortem).",
+        "good_example": "“Que la recompra sea mensual y no semanal.” [H]",
+        "bad_example": "“Nada.”"
+      },
+      {
+        "phase_number": 5,
+        "section": "Decisión",
+        "code": "F5.1",
+        "prompt": "¿Qué aprendimos en estas fases que cambió tu visión de Lavandería a Domicilio (ejemplo)?",
+        "why": "Prepara el comunicado revisado y la decisión.",
+        "good_example": "“El cliente real es otro segmento del que pensábamos.”",
+        "bad_example": "“Nada cambió.”"
+      },
+      {
+        "phase_number": 5,
+        "section": "Decisión",
+        "code": "F5.2",
+        "prompt": "¿Qué condición tendría que cumplirse para que tu decisión cambie?",
+        "why": "Hace explícita la regla de decisión.",
+        "good_example": "“Si 10 clientes pagan el piloto, paso de AJUSTAR a GO.” [D]",
+        "bad_example": "“Ninguna.”"
+      },
+      {
+        "phase_number": 5,
+        "section": "Decisión",
+        "code": "F5.3",
+        "prompt": "¿Qué harías en los próximos 7 días si la decisión es GO o AJUSTAR?",
+        "why": "La decisión termina en acción concreta.",
+        "good_example": "“Cerrar 3 pilotos y definir el proveedor logístico.” [D]",
+        "bad_example": "“Seguir trabajando.”"
+      }
+    ],
+    "gate_items": [
+      {
+        "phase_number": 1,
+        "text": "Cliente objetivo acordado."
+      },
+      {
+        "phase_number": 1,
+        "text": "Problema principal acordado, en palabras del cliente."
+      },
+      {
+        "phase_number": 1,
+        "text": "Propuesta de valor en una frase acordada."
+      },
+      {
+        "phase_number": 1,
+        "text": "Comunicado de prensa consolidado v1 aprobado."
+      },
+      {
+        "phase_number": 1,
+        "text": "Puntos no claros asignados a una fase o tarea."
+      },
+      {
+        "phase_number": 2,
+        "text": "Oferta inicial y modelo de ingresos acordados."
+      },
+      {
+        "phase_number": 2,
+        "text": "Flujo de punta a punta acordado, incluyendo qué pasa si algo sale mal."
+      },
+      {
+        "phase_number": 2,
+        "text": "Pago, entrega y posventa definidos."
+      },
+      {
+        "phase_number": 2,
+        "text": "Temas legales y tributarios asignados a un responsable con fecha."
+      },
+      {
+        "phase_number": 2,
+        "text": "Capacidades faltantes identificadas con plan."
+      },
+      {
+        "phase_number": 3,
+        "text": "Tamaño de mercado (total, alcanzable, capturable) acordado para el segmento y la zona."
+      },
+      {
+        "phase_number": 3,
+        "text": "Competidores y alternativas mapeados."
+      },
+      {
+        "phase_number": 3,
+        "text": "Plan para los primeros clientes de cada lado acordado."
+      },
+      {
+        "phase_number": 3,
+        "text": "Supuesto de recurrencia acordado como hipótesis a validar."
+      },
+      {
+        "phase_number": 4,
+        "text": "Hoja de unidad económica revisada (modelo vs validado)."
+      },
+      {
+        "phase_number": 4,
+        "text": "Supuestos críticos identificados con plan de validación."
+      },
+      {
+        "phase_number": 4,
+        "text": "Capital por hito estimado."
+      },
+      {
+        "phase_number": 4,
+        "text": "Registro de 5 riesgos con responsable."
+      }
+    ],
+    "blocks": [
+      {
+        "phase_number": 1,
+        "block_type": "press_release",
+        "title": "Comunicado de prensa de Lavandería a Domicilio (ejemplo)",
+        "instructions": "Escribe, en una página, la noticia del lanzamiento como si ya hubiera ocurrido. En lenguaje del cliente.",
+        "config": {}
+      },
+      {
+        "phase_number": 2,
+        "block_type": "e2e_flow",
+        "title": "Flujo de punta a punta",
+        "instructions": "Cada paso desde que el cliente descubre la oferta hasta la posventa. Incluye qué pasa si algo sale mal.",
+        "config": {}
+      },
+      {
+        "phase_number": 4,
+        "block_type": "unit_economics",
+        "title": "Hoja de unidad económica",
+        "instructions": "Cada variable con su unidad, lo que dice el modelo financiero y lo que está validado.",
+        "config": {
+          "rows": [
+            "Ticket promedio por pedido",
+            "Costo de lavado por kg",
+            "Costo de transporte por pedido",
+            "Costo de adquisición de cliente"
+          ]
+        }
+      },
+      {
+        "phase_number": 4,
+        "block_type": "assumptions",
+        "title": "Tabla de supuestos",
+        "instructions": "Los supuestos que más mueven el resultado y cómo validarlos.",
+        "config": {}
+      },
+      {
+        "phase_number": 4,
+        "block_type": "risk_register",
+        "title": "Registro de riesgos",
+        "instructions": "Los 5 riesgos principales, su probabilidad, impacto y mitigación.",
+        "config": {}
+      },
+      {
+        "phase_number": 5,
+        "block_type": "press_release",
+        "title": "Comunicado de prensa revisado de Lavandería a Domicilio (ejemplo)",
+        "instructions": "Escribe, en una página, la noticia del lanzamiento como si ya hubiera ocurrido. En lenguaje del cliente.",
+        "config": {}
+      },
+      {
+        "phase_number": 5,
+        "block_type": "hypotheses",
+        "title": "Hipótesis críticas con kill criterion",
+        "instructions": "De 3 a 5 hipótesis que, si son falsas, hunden la idea. El kill criterion es el resultado que obliga a ajustar o detener.",
+        "config": {}
+      },
+      {
+        "phase_number": 5,
+        "block_type": "backwards_plan",
+        "title": "Plan hacia atrás",
+        "instructions": "Desde el mes 12 hacia los próximos 7 días: qué debe ser cierto en cada momento.",
+        "config": {}
+      },
+      {
+        "phase_number": 5,
+        "block_type": "scorecard",
+        "title": "Scorecard individual",
+        "instructions": "Puntúa cada criterio de 1 a 5, o N/E si no hay evidencia. Sin evidencia no hay puntaje alto (4 o 5).",
+        "config": {}
+      },
+      {
+        "phase_number": 5,
+        "block_type": "position",
+        "title": "Tu posición",
+        "instructions": "Tu decisión individual antes de la reunión final.",
+        "config": {}
+      }
+    ],
+    "glossary": [
+      {
+        "term": "PR/FAQ",
+        "definition": "Comunicado de prensa (Press Release) y preguntas frecuentes: el documento central de Working Backwards."
+      },
+      {
+        "term": "Kill criterion",
+        "definition": "Resultado que, si ocurre, obliga a ajustar o detener la idea."
+      },
+      {
+        "term": "Puerta",
+        "definition": "Lista de acuerdos que todos deben aceptar para cerrar una fase."
+      }
+    ]
+  }
+}

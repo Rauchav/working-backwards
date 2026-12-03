@@ -187,3 +187,32 @@ describe("puertas y orden de fases", () => {
     expect(await countAnswersOf(FACI, SOCIO)).toBe(2); // round-2 answer is blind
   });
 });
+
+describe("publicación de contenido", () => {
+  it("solo el owner publica; al publicar se crean las fases y el código de invitación", async () => {
+    const V3 = id(300), VER3 = id(301);
+    await db.exec(`
+      insert into ventures (id, name, created_by) values ('${V3}', 'Borrador', '${OWNER}');
+      insert into venture_content_versions (id, venture_id, version) values ('${VER3}', '${V3}', 1);
+      insert into content_questions (version_id, venture_id, phase_number, prompt) values ('${VER3}', '${V3}', 1, 'Pregunta');
+    `);
+    // owner edits the draft through RLS
+    await as(db, OWNER, `update content_questions set prompt = 'Editada' where version_id = $1`, [VER3]);
+    await expect(as(db, CONS, `select publish_content_version($1)`, [VER3])).rejects.toThrow(/forbidden/);
+    await as(db, OWNER, `select publish_content_version($1)`, [VER3]);
+    const [v] = await as<{ status: string; join_code: string }>(db, OWNER, `select status, join_code from ventures where id = $1`, [V3]);
+    expect(v.status).toBe("published");
+    expect(v.join_code).toMatch(/^[0-9A-F]{8}$/);
+    expect(await as(db, OWNER, `select * from venture_phases where venture_id = $1`, [V3])).toHaveLength(6);
+    // published content is frozen
+    await as(db, OWNER, `update content_questions set prompt = 'Otra' where version_id = $1`, [VER3]);
+    expect((await as<{ prompt: string }>(db, OWNER, `select prompt from content_questions where version_id = $1`, [VER3]))[0].prompt).toBe("Editada");
+    // a new version needs a reason and copies the content
+    await expect(as(db, OWNER, `select new_content_version($1, '')`, [V3])).rejects.toThrow(/reason_required/);
+    const [{ new_content_version: ver2 }] = await as<{ new_content_version: string }>(db, OWNER, `select new_content_version($1, 'Ajuste de preguntas')`, [V3]);
+    expect(await as(db, OWNER, `select * from content_questions where version_id = $1`, [ver2])).toHaveLength(1);
+    await as(db, OWNER, `select publish_content_version($1)`, [ver2]);
+    const [cur] = await as<{ content_version_id: string }>(db, OWNER, `select content_version_id from ventures where id = $1`, [V3]);
+    expect(cur.content_version_id).toBe(ver2);
+  });
+});

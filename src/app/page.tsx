@@ -52,7 +52,7 @@ export default async function HomePage() {
               <Link href={`/i/${v.id}`} className="block rounded-2xl border bg-card p-5 shadow-sm transition hover:border-blue">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-navy">{v.name}</h2>
-                  {v.is_test && <Badge className="bg-orange text-white">PRUEBA</Badge>}
+                  {v.is_test && <Badge className="bg-orange text-navy">PRUEBA</Badge>}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">Estado: {STATUS[v.status] ?? v.status}</p>
               </Link>
