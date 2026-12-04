@@ -5,6 +5,7 @@ import { VentureWhatNow } from "@/components/venture-what-now";
 import { buttonVariants } from "@/components/ui/button";
 import { fmtDate, getStatus } from "@/lib/venture";
 import { PHASES } from "@/method/blueprint";
+import { REVIEW_CHECKLIST } from "@/lib/consolidate";
 import { cn } from "@/lib/utils";
 import { closePhase, consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
 import { AiConsolidate } from "./ai-consolidate";
@@ -22,7 +23,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
   const phase = phases.find((p) => p.phase_number === phaseNumber)!;
   const round = phase.round;
 
-  const [{ data: progressRaw }, { data: rows }, { data: docs }, { data: members }, { data: gates }, { data: votes }, { data: run }] = await Promise.all([
+  const [{ data: progressRaw }, { data: rows }, { data: docs }, { data: members }, { data: gates }, { data: votes }, { data: run }, { count: phaseQuestions }] = await Promise.all([
     supabase.rpc("phase_progress", { v: ventureId, p: phaseNumber }),
     supabase.from("consolidation_rows").select("*, content_questions(prompt, section, position)").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
     supabase.from("consolidated_docs").select("kind, data, source, confirmed_by").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
@@ -30,15 +31,22 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
     supabase.from("content_gate_items").select("id, text").eq("version_id", venture.content_version_id!).eq("phase_number", phaseNumber).order("position"),
     supabase.from("gate_votes").select("gate_item_id, user_id, accepted, comment").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
     supabase.from("ai_runs").select("id, status, step, error, mock, cost_usd").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    phase.round_question_ids
+      ? Promise.resolve({ count: phase.round_question_ids.length })
+      : supabase.from("content_questions").select("id", { count: "exact", head: true }).eq("version_id", venture.content_version_id!).eq("phase_number", phaseNumber),
   ]);
   const progress = (progressRaw ?? []) as Progress[];
   const doc = (k: string) => docs?.find((d) => d.kind === k);
   const sortedRows = (rows ?? []).sort((a, b) => a.content_questions.position - b.content_questions.position);
+  const savedChecklist = doc("review_checklist")?.data.items as { label: string; done: boolean }[] | undefined;
+  const checklist = savedChecklist ?? REVIEW_CHECKLIST.map((label) => ({ label, done: false }));
+  // Phases made only of blocks (e.g. a Preparation with just a table) have nothing to consolidate per question.
+  const blocksOnly = (phaseQuestions ?? 0) === 0;
+  const hasReview = sortedRows.length > 0 || blocksOnly;
   const participants = progress.map((p) => p.user_id);
   const allSubmitted = progress.length > 0 && progress.every((p) => p.submitted);
   const deadlinePassed = phase.due_at ? Date.now() + venture.time_offset_hours * 3600_000 >= Date.parse(phase.due_at) : false;
   const canConsolidate = phase.status === "open" && (allSubmitted || deadlinePassed);
-  const checklist = (doc("review_checklist")?.data.items ?? []) as { label: string; done: boolean }[];
   const base = `/i/${ventureId}/fase/${phaseNumber}`;
   const spec = PHASES[phaseNumber];
 
@@ -88,16 +96,25 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <ActionButton action={consolidateManual.bind(null, ventureId, phaseNumber)} label={phase.status === "consolidating" ? "Recalcular sin IA" : "Consolidar sin IA"} variant="outline" size="lg" />
           </div>
         )}
-        {phase.status === "consolidating" && sortedRows.length === 0 && <p className="text-sm">Pulsa una de las opciones para generar la propuesta.</p>}
+        {blocksOnly && (phase.status === "open" || phase.status === "consolidating") && (
+          <p className="rounded-lg bg-muted p-3 text-sm font-semibold">Esta fase solo tiene bloques, no hay preguntas que consolidar. Revisa las respuestas de cada socio y publica.</p>
+        )}
+        {blocksOnly && phase.status === "consolidating" && (
+          <Link href={`${base}/matriz`} className={buttonVariants({ variant: "outline" })}>Ver las respuestas de cada socio</Link>
+        )}
+        {!blocksOnly && phase.status === "consolidating" && sortedRows.length === 0 && <p className="text-sm">Pulsa una de las opciones para generar la propuesta.</p>}
       </section>
+
+      {hasReview && (phase.status === "consolidating" || phase.status === "published") && (
+        <section className="space-y-3 rounded-xl border-2 border-gold bg-card p-4" aria-labelledby="rev">
+          <h2 id="rev" className="text-lg font-black text-navy">3. Revisión en orden</h2>
+          <p className="text-sm">Todo lo que viene de Claude o del cálculo automático es una <strong>propuesta</strong>. Lo que confirmas queda “Confirmado por ti”.</p>
+          <Checklist ventureId={ventureId} phase={phaseNumber} round={round} items={checklist} />
+        </section>
+      )}
 
       {sortedRows.length > 0 && (phase.status === "consolidating" || phase.status === "published") && (
         <>
-          <section className="space-y-3 rounded-xl border-2 border-gold bg-card p-4" aria-labelledby="rev">
-            <h2 id="rev" className="text-lg font-black text-navy">3. Revisión en orden</h2>
-            <p className="text-sm">Todo lo que viene de Claude o del cálculo automático es una <strong>propuesta</strong>. Lo que confirmas queda “Confirmado por ti”.</p>
-            <Checklist ventureId={ventureId} phase={phaseNumber} round={round} items={checklist} />
-          </section>
 
           <ReviewRows
             ventureId={ventureId}
@@ -128,7 +145,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
         <PressReleaseV1 ventureId={ventureId} initial={(doc("press_release_v1")?.data as never) ?? null} />
       )}
 
-      {phase.status === "consolidating" && sortedRows.length > 0 && (
+      {phase.status === "consolidating" && (sortedRows.length > 0 || blocksOnly) && (
         <section className="space-y-2 rounded-xl border bg-card p-4">
           <h2 className="text-lg font-black text-navy">4. Publicar la matriz</h2>
           <p className="text-sm">Publícala al menos 24 a 48 h antes de la reunión. Todos recibirán un aviso con instrucciones.</p>
@@ -149,6 +166,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <DecisionForm ventureId={ventureId} />
           ) : (
             <>
+              {(gates ?? []).length === 0 && <p className="text-sm">Esta fase no tiene casillas de puerta: ciérrala cuando el equipo haya revisado las respuestas.</p>}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead><tr><th className="p-1">Casilla</th>{(members ?? []).filter((m) => participants.includes(m.user_id)).map((m) => <th key={m.id} className="p-1">{m.full_name}</th>)}</tr></thead>
@@ -167,8 +185,10 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
               </div>
               <div className="flex flex-col gap-3">
                 <ActionButton action={closePhase.bind(null, ventureId, phaseNumber)} label={`Cerrar ${phaseNumber === 0 ? "Preparación" : `Fase ${phaseNumber}`}`} variant="gold" size="xl" />
-                <NewRoundForm ventureId={ventureId} phase={phaseNumber}
-                  questions={sortedRows.map((r) => ({ id: r.question_id, prompt: r.content_questions.prompt, pending: r.status !== "coinciden" && !r.agreement }))} />
+                {!blocksOnly && (
+                  <NewRoundForm ventureId={ventureId} phase={phaseNumber}
+                    questions={sortedRows.map((r) => ({ id: r.question_id, prompt: r.content_questions.prompt, pending: r.status !== "coinciden" && !r.agreement }))} />
+                )}
                 <ActionButton action={closePhase.bind(null, ventureId, phaseNumber)} label="Forzar cierre" variant="destructive" reasonLabel="Motivo del cierre forzado (queda registrado)" />
               </div>
             </>

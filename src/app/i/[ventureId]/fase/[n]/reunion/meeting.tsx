@@ -8,7 +8,8 @@ import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { ConsolidationState, Tag } from "@/method/blueprint";
+import type { BlockType, ConsolidationState, Tag } from "@/method/blueprint";
+import { BlockEditor } from "@/components/block-editor";
 import { confirmRow, createTask, sendMeetingSummary } from "../phase-actions";
 
 type Point = {
@@ -16,14 +17,35 @@ type Point = {
   agreement: string; agreed: boolean; stars: number; answers: { name: string; body: string; tag: Tag | null }[];
 };
 
-export function Meeting({ ventureId, phase, round, agenda, points, members, canEdit }: {
+type MeetingBlock = { id: string; type: string; title: string; config: Record<string, unknown>; responses: { name: string; data: Record<string, unknown> }[] };
+
+export function Meeting({ ventureId, phase, round, agenda, points, members, canEdit, blocks }: {
   ventureId: string; phase: number; round: number; agenda: { key: string; label: string; minutes: number }[];
-  points: Point[]; members: { id: string; name: string }[]; canEdit: boolean;
+  points: Point[]; members: { id: string; name: string }[]; canEdit: boolean; blocks: MeetingBlock[];
 }) {
   return (
     <div className="space-y-6">
       <Timer agenda={agenda} storageKey={`wb-timer-${ventureId}-${phase}-${round}`} />
-      <Points ventureId={ventureId} phase={phase} points={points} members={members} canEdit={canEdit} />
+      <Points ventureId={ventureId} phase={phase} points={points} members={members} canEdit={canEdit} hasBlocks={blocks.length > 0} />
+      {blocks.length > 0 && (
+        <section className="space-y-3" aria-label="Bloques de la fase">
+          <h2 className="text-lg font-black text-navy">Respuestas de los bloques</h2>
+          {blocks.map((b) => (
+            <details key={b.id} className="rounded-xl border bg-card p-4" open={points.length === 0}>
+              <summary className="cursor-pointer font-bold">{b.title}</summary>
+              <div className="mt-3 grid gap-4 lg:grid-cols-2">
+                {b.responses.length === 0 && <p className="text-sm">Nadie envió este bloque.</p>}
+                {b.responses.map((r) => (
+                  <div key={r.name} className="rounded-lg border p-3">
+                    <p className="mb-2 font-extrabold text-navy">{r.name}</p>
+                    <BlockEditor type={b.type as BlockType} config={b.config} data={r.data} />
+                  </div>
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      )}
       {canEdit && (
         <ActionButton action={sendMeetingSummary.bind(null, ventureId, phase, round)} label="Enviar resumen post-reunión" variant="outline" done="Resumen enviado al equipo." />
       )}
@@ -75,9 +97,9 @@ function Timer({ agenda, storageKey }: { agenda: { key: string; label: string; m
   );
 }
 
-function Points({ ventureId, phase, points, members, canEdit }: { ventureId: string; phase: number; points: Point[]; members: { id: string; name: string }[]; canEdit: boolean }) {
+function Points({ ventureId, phase, points, members, canEdit, hasBlocks }: { ventureId: string; phase: number; points: Point[]; members: { id: string; name: string }[]; canEdit: boolean; hasBlocks: boolean }) {
   const [i, setI] = useState(0);
-  if (!points.length) return <p className="rounded-xl border bg-card p-4">No hay diferencias ni “nadie sabe” en esta fase. ✔</p>;
+  if (!points.length) return <p className="rounded-xl border bg-card p-4">No hay preguntas con diferencias ni “nadie sabe” en esta fase.{hasBlocks ? " Revisen juntos las respuestas de los bloques." : " ✔"}</p>;
   const p = points[Math.min(i, points.length - 1)];
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="pt-title">

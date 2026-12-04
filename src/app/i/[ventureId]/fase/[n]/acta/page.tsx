@@ -27,6 +27,7 @@ export default async function MinutesPage({ params }: { params: Promise<{ ventur
           <p className="whitespace-pre-wrap">Plan de 7 días: {m.decision.plan?.text}</p>
         </section>
       )}
+      {m.questions.length > 0 && (
       <section>
         <h2 className="text-lg font-black text-navy">Preguntas y acuerdos</h2>
         <table className="mt-2 w-full border-collapse text-left text-sm">
@@ -34,6 +35,23 @@ export default async function MinutesPage({ params }: { params: Promise<{ ventur
           <tbody>{m.questions.map((q) => <tr key={q.prompt} className="border-b align-top"><td className="p-1">{q.prompt}</td><td className="p-1">{q.state}{q.kind && ` (${q.kind})`}</td><td className="p-1">{q.agreement || "—"}</td></tr>)}</tbody>
         </table>
       </section>
+      )}
+      {m.blocks.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-black text-navy">Bloques</h2>
+          {m.blocks.map((b) => (
+            <div key={b.title} className="break-inside-avoid">
+              <h3 className="font-extrabold">{b.title}</h3>
+              {b.responses.map((r) => (
+                <div key={r.name} className="mt-1 text-sm">
+                  <p className="font-bold">{r.name}</p>
+                  <ul className="list-disc pl-5">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
       <section>
         <h2 className="text-lg font-black text-navy">Puerta</h2>
         <ul className="list-disc pl-5 text-sm">{m.gate.map((g) => <li key={g.text}>{g.text}: {g.votes.join("; ") || "sin votos"}</li>)}</ul>

@@ -44,6 +44,10 @@ export function Matrix(props: {
 
   return (
     <div className="space-y-6">
+      {rows.length === 0 && (
+        <p className="rounded-xl border bg-card p-4 text-sm font-semibold">Esta fase solo tiene bloques, sin preguntas que consolidar. Abajo están las respuestas de cada participante.</p>
+      )}
+      {rows.length > 0 && (
       <section className="grid gap-4 md:grid-cols-2" aria-label="Resumen gráfico">
         <figure className="rounded-xl border bg-card p-4">
           <figcaption className="font-black text-navy">Estados de las preguntas</figcaption>
@@ -63,6 +67,7 @@ export function Matrix(props: {
           <p className="sr-only">{bars.map((b) => `${b.name}: ${(Object.keys(TAGS) as Tag[]).map((t) => `${t} ${b[t as keyof typeof b]}`).join(", ")}`).join("; ")}</p>
         </figure>
       </section>
+      )}
 
       {props.coherence.length > 0 && (
         <section className="rounded-xl border-2 border-orange bg-card p-4">
@@ -73,6 +78,7 @@ export function Matrix(props: {
         </section>
       )}
 
+      {rows.length > 0 && (
       <section aria-labelledby="mx" className="space-y-3">
         <h2 id="mx" className="text-xl font-black text-navy">Matriz: pregunta × participantes</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtros">
@@ -92,15 +98,17 @@ export function Matrix(props: {
           {shown.map((r, i) => <MatrixCard key={r.id} n={rows.indexOf(r) + 1 || i + 1} row={r} {...props} />)}
         </ul>
       </section>
+      )}
 
       {props.blocks.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xl font-black text-navy">Bloques</h2>
           {scorecard && <ScorecardSummary block={scorecard} />}
           {props.blocks.map((b) => (
-            <details key={b.id} className="rounded-xl border bg-card p-4">
+            <details key={b.id} className="rounded-xl border bg-card p-4" open={rows.length === 0}>
               <summary className="cursor-pointer font-bold">{b.title}</summary>
               <div className="mt-3 grid gap-4 lg:grid-cols-2">
+                {b.responses.length === 0 && <p className="text-sm">Nadie envió este bloque.</p>}
                 {b.responses.map((r) => (
                   <div key={r.name} className="rounded-lg border p-3">
                     <p className="mb-2 font-extrabold text-navy">{r.name}</p>

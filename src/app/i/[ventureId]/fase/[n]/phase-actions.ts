@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "@/lib/action-result";
 import { notify } from "@/lib/notify";
 import { computeDeterministic, loadPhaseData, writeProposals } from "@/lib/phase-data";
+import { REVIEW_CHECKLIST } from "@/lib/consolidate";
 import { fmtDate } from "@/lib/venture";
 import { PHASES, type ConsolidationState } from "@/method/blueprint";
 
@@ -67,11 +68,15 @@ export async function confirmRow(ventureId: string, rowId: string, patch: { stat
 
 export async function toggleChecklist(ventureId: string, phase: number, round: number, index: number, done: boolean): Promise<ActionResult> {
   const { supabase, user } = await ctx(ventureId);
-  const { data: doc } = await supabase.from("consolidated_docs").select("id, data").eq("venture_id", ventureId)
-    .eq("phase_number", phase).eq("round", round).eq("kind", "review_checklist").single();
-  if (!doc) return { ok: false, error: "Primero consolida." };
-  const items = (doc.data.items as { label: string; done: boolean }[]).map((it, i) => (i === index ? { ...it, done } : it));
-  const { error } = await supabase.from("consolidated_docs").update({ data: { items }, confirmed_by: user.id, confirmed_at: new Date().toISOString() }).eq("id", doc.id);
+  const { data: doc } = await supabase.from("consolidated_docs").select("data").eq("venture_id", ventureId)
+    .eq("phase_number", phase).eq("round", round).eq("kind", "review_checklist").maybeSingle();
+  // created on first use (block-only phases may never run a consolidation)
+  const base = (doc?.data.items as { label: string; done: boolean }[] | undefined) ?? REVIEW_CHECKLIST.map((label) => ({ label, done: false }));
+  const items = base.map((it, i) => (i === index ? { ...it, done } : it));
+  const { error } = await supabase.from("consolidated_docs").upsert(
+    { venture_id: ventureId, phase_number: phase, round, kind: "review_checklist", data: { items }, source: "human", confirmed_by: user.id, confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+    { onConflict: "venture_id,phase_number,round,kind" },
+  );
   refresh(ventureId);
   return friendly(error);
 }

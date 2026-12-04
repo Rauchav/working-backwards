@@ -62,6 +62,10 @@ export default async function MeetingPage({ params }: { params: Promise<{ ventur
         agenda={agenda.map((a) => ({ key: a.key, label: a.label, minutes: a.minutes }))}
         points={points}
         members={(members ?? []).map((m) => ({ id: m.id, name: m.full_name ?? "" }))}
+        blocks={data.blocks.map((b) => ({
+          id: b.id, type: b.block_type, title: b.title, config: b.config,
+          responses: data.blockResponses.filter((r) => r.block_id === b.id).map((r) => ({ name: data.people.find((p) => p.user_id === r.user_id)?.name ?? "", data: r.data })),
+        }))}
         canEdit={role === "facilitator" || role === "consolidator"}
       />
     </>

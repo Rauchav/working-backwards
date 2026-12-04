@@ -2,7 +2,9 @@ import "server-only";
 // Data for the phase minutes ("acta") and its CSV / Word exports. Uses the caller's RLS client.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadPhaseData } from "@/lib/phase-data";
-import { CONSOLIDATION_STATES, PHASES, TAGS, type ConsolidationState, type Tag } from "@/method/blueprint";
+import { CONSOLIDATION_STATES, PHASES, TAGS, type BlockType, type ConsolidationState, type Tag } from "@/method/blueprint";
+import { blockLines } from "@/lib/block-text";
+import type { BlockData } from "@/lib/validation";
 
 export async function loadMinutes(db: SupabaseClient, ventureId: string, phase: number) {
   const [{ data: v }, { data: ph }] = await Promise.all([
@@ -33,6 +35,13 @@ export async function loadMinutes(db: SupabaseClient, ventureId: string, phase: 
         }),
       };
     }),
+    blocks: data.blocks.map((b) => ({
+      title: b.title,
+      responses: data.people.map((p) => ({
+        name: p.name,
+        lines: blockLines(b.block_type as BlockType, b.config, data.blockResponses.find((r) => r.block_id === b.id && r.user_id === p.user_id)?.data as BlockData | undefined),
+      })),
+    })),
     gate: (gates ?? []).map((g) => ({ text: g.text, votes: (votes ?? []).filter((x) => x.gate_item_id === g.id).map((x) => `${name(x.user_id)}: ${x.accepted ? "acepta" : `falta (${x.comment})`}`) })),
     tasks: (tasks ?? []).map((t) => ({ title: t.title, status: t.status, due: t.due_date ?? "", who: (t.venture_members as unknown as { full_name: string } | null)?.full_name ?? t.assignee_text ?? "" })),
     decision: phase === 5 ? (decision?.data as { decision?: string; plan?: { text?: string } } | null) : null,
@@ -54,8 +63,9 @@ export function minutesDoc(m: Minutes) {
 <h1>Acta · ${esc(m.idea)}</h1><h2>${esc(m.phaseTitle)}${m.round > 1 ? ` · ronda ${m.round}` : ""}</h2>
 <p>Participantes: ${esc(m.people.join(", "))}</p>
 ${m.decision?.decision ? `<h2>Decisión: ${esc(m.decision.decision)}</h2><p>Plan de 7 días: ${esc(m.decision.plan?.text ?? "")}</p>` : ""}
-<h2>Preguntas</h2><table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Pregunta</th><th>Estado</th><th>Acuerdo</th></tr>
+${m.questions.length ? "" : "<p>Esta fase solo tiene bloques.</p>"}<h2>Preguntas</h2><table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Pregunta</th><th>Estado</th><th>Acuerdo</th></tr>
 ${m.questions.map((q) => `<tr><td>${esc(q.prompt)}</td><td>${esc(q.state)}${q.kind ? ` (${esc(q.kind)})` : ""}</td><td>${esc(q.agreement)}</td></tr>`).join("")}</table>
+${m.blocks.length ? `<h2>Bloques</h2>${m.blocks.map((b) => `<h3>${esc(b.title)}</h3>${b.responses.map((r) => `<p><strong>${esc(r.name)}</strong></p><ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`).join("")}`).join("")}` : ""}
 <h2>Puerta</h2><ul>${m.gate.map((g) => `<li>${esc(g.text)}: ${esc(g.votes.join("; ") || "sin votos")}</li>`).join("")}</ul>
 <h2>Tareas</h2><ul>${m.tasks.map((t) => `<li>${esc(t.title)} — ${esc(t.who || "sin responsable")} — ${esc(t.due || "sin fecha")} — ${esc(t.status)}</li>`).join("")}</ul>
 </body></html>`;

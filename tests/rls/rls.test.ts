@@ -235,5 +235,11 @@ describe("fases solo con bloques", () => {
     await as(db, CONS, `select start_consolidation($1, 0)`, [V1]);
     expect(await as(db, OUTSIDER, `select has_submitted($1, 0, 1, $2) as s`, [V1, SOCIO])).toEqual([{ s: false }]);
     await expect(as(db, null, `select has_submitted($1, 0, 1, $2)`, [V1, SOCIO])).rejects.toThrow(/permission denied/);
+    // no consolidation rows and no gate items: publish and close still work
+    await as(db, CONS, `select publish_matrix($1, 0)`, [V1]);
+    expect(await as(db, FACI, `select * from block_responses where phase_number = 0 and user_id = $1`, [SOCIO])).toHaveLength(1);
+    await as(db, CONS, `select close_phase($1, 0)`, [V1]);
+    const [{ status }] = await as<{ status: string }>(db, CONS, `select status from venture_phases where venture_id = $1 and phase_number = 1`, [V1]);
+    expect(status).toBe("open");
   });
 });
