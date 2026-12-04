@@ -5,7 +5,7 @@ export function BlockSummaries({ items, source }: { items: BlockSummary[]; sourc
   const shown = items.filter((b) => b.responded.length);
   if (!shown.length) return null;
   return (
-    <section className="space-y-3 rounded-xl border-2 border-blue bg-card p-4" aria-labelledby="bs-title">
+    <section className="space-y-3 rounded-xl border border-blue/40 bg-card p-4" aria-labelledby="bs-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="bs-title" className="text-lg font-black text-navy">Resumen consolidado de los bloques</h2>
         <span className="text-xs font-bold">{source === "claude" ? "Propuesto por Claude" : "Propuesta automática (sin IA)"}</span>

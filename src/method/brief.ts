@@ -79,11 +79,8 @@ export const BRIEF_BLOCKS: { title: string; fields: BriefField[] }[] = [
     ],
   },
   {
-    title: "Identidad visual (opcional)",
+    title: "Glosario (opcional)",
     fields: [
-      { key: "theme_primary", label: "Color principal (#RRGGBB)", type: "text" },
-      { key: "theme_accent", label: "Color de acento (#RRGGBB)", type: "text" },
-      { key: "theme_font", label: "Tipografía (Google Fonts)", type: "text" },
       { key: "glossary", label: "Términos del glosario (uno por línea: término: definición)", type: "list" },
     ],
   },

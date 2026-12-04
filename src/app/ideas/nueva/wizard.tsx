@@ -70,7 +70,7 @@ export function NewIdeaWizard({ aiOn }: { aiOn: boolean }) {
           </div>
         )}
         {block === last && (
-          <label className="flex items-start gap-3 rounded-xl border-2 border-dashed border-orange bg-card p-4">
+          <label className="flex items-start gap-3 rounded-xl border border-dashed border-orange/40 bg-card p-4">
             <input type="checkbox" className="mt-1 size-5" checked={isTest} onChange={(e) => setIsTest(e.target.checked)} />
             <span><strong>Es una prueba.</strong> Muestra el aviso PRUEBA, simula los correos, usa el agente sin costo (modo simulado) y se puede borrar desde la Zona de pruebas.</span>
           </label>

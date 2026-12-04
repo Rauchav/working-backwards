@@ -16,7 +16,7 @@ import { fillAllWithSample, setRealAi, skipDeadline } from "./test-actions";
 
 export function TestTools({ ventureId, phase, status, aiMock, aiAvailable }: { ventureId: string; phase: number; status: string; aiMock: boolean; aiAvailable: boolean }) {
   return (
-    <section className="space-y-2 rounded-xl border-2 border-dashed border-orange bg-card p-4">
+    <section className="space-y-2 rounded-xl border border-dashed border-orange/40 bg-card p-4">
       <p className="text-sm font-extrabold">Herramientas de prueba</p>
       {status === "open" && (
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -188,7 +188,7 @@ export function NewRoundForm({ ventureId, phase, questions }: { ventureId: strin
   const [pending, start] = useTransition();
   if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Abrir nueva ronda corta (solo lo pendiente)</Button>;
   return (
-    <div className="space-y-2 rounded-lg border-2 border-blue p-3">
+    <div className="space-y-2 rounded-lg border border-blue/40 p-3">
       <p className="text-sm font-bold">Preguntas de la ronda corta (lo acordado queda atrás):</p>
       <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
         {questions.map((q) => (
@@ -220,7 +220,7 @@ export function DecisionForm({ ventureId }: { ventureId: string }) {
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Decisión">
         {DECISIONS.map((x) => (
           <button key={x} role="radio" aria-checked={d === x} onClick={() => setD(x)}
-            className={`rounded-xl border-2 px-4 py-2 font-black ${d === x ? "border-navy bg-navy text-white" : "border-border bg-card"}`}>{x}</button>
+            className={`rounded-xl border px-4 py-2 font-black ${d === x ? "border-foreground bg-foreground text-background" : "border-border bg-card"}`}>{x}</button>
         ))}
       </div>
       <label className="block text-sm font-semibold">Plan de los próximos 7 días<Textarea rows={4} value={plan} onChange={(e) => setPlan(e.target.value)} /></label>

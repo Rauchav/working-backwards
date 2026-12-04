@@ -7,7 +7,7 @@ import { isOwnerEmail } from "@/lib/owner";
 export type Venture = {
   id: string; name: string; status: string; is_test: boolean; ai_mock: boolean; time_offset_hours: number;
   join_code: string | null; video_link: string | null; min_committed: number; decision: string | null;
-  content_version_id: string | null; created_by: string; theme: { primary?: string; accent?: string; font?: string; logoUrl?: string };
+  content_version_id: string | null; created_by: string;
   brief: Record<string, string>;
 };
 export type Member = {

@@ -71,7 +71,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <li key={p.user_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-semibold">{p.full_name}</span>
               <span className="flex items-center gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", p.submitted ? "bg-green text-white" : p.answered ? "bg-gold text-navy" : "bg-red text-white")}>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", p.submitted ? "bg-green/15 text-green ring-1 ring-inset ring-green/30" : p.answered ? "bg-orange/15 text-orange ring-1 ring-inset ring-orange/30" : "bg-red/15 text-red ring-1 ring-inset ring-red/30")}>
                   {p.submitted ? "✔ Enviado" : p.answered ? `◐ En curso (${p.answered})` : "✖ Sin empezar"}
                 </span>
                 {phase.status === "open" && p.submitted && (
@@ -109,7 +109,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
       </section>
 
       {hasReview && (phase.status === "consolidating" || phase.status === "published") && (
-        <section className="space-y-3 rounded-xl border-2 border-gold bg-card p-4" aria-labelledby="rev">
+        <section className="space-y-3 rounded-xl border border-gold/40 bg-card p-4" aria-labelledby="rev">
           <h2 id="rev" className="text-lg font-black text-navy">3. Revisión en orden</h2>
           <p className="text-sm">Todo lo que viene de Claude o del cálculo automático es una <strong>propuesta</strong>. Lo que confirmas queda “Confirmado por ti”.</p>
           <Checklist ventureId={ventureId} phase={phaseNumber} round={round} items={checklist} />

@@ -43,7 +43,7 @@ export function Onboarding({ ventureId, ideaName, me, occupied, calendar, videoL
 
   if (committed) {
     return (
-      <section className="rounded-2xl border-2 border-green bg-card p-6 text-center">
+      <section className="rounded-2xl border border-green/40 bg-card p-6 text-center">
         <p className="text-4xl" aria-hidden>✔</p>
         <h1 className="mt-2 text-2xl font-black text-navy">¡Compromiso registrado!</h1>
         <p className="mt-2">Firmaste el {new Date(me.committed_at!).toLocaleString("es")} como {me.commitment_name}.</p>
@@ -71,7 +71,7 @@ export function Onboarding({ ventureId, ideaName, me, occupied, calendar, videoL
             const taken = spec.unique && occupied.find((o) => o.role === r);
             const mine = me.role === r;
             return (
-              <div key={r} className={cn("rounded-xl border-2 bg-card p-4", mine ? "border-gold" : "border-border")}>
+              <div key={r} className={cn("rounded-xl border bg-card p-4", mine ? "border-gold" : "border-border")}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-navy">{spec.label}{mine && " · tu rol"}</h2>
                   {taken && !mine && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">Ocupado por {taken.full_name ?? "otra persona"}</span>}
@@ -241,7 +241,7 @@ function CalendarStep({ ventureId, isConsolidator, calendar, videoLink, pending,
   return (
     <div className="space-y-4">
       {isConsolidator && (
-        <p className="rounded-lg border-2 border-gold bg-card p-3 text-sm">
+        <p className="rounded-lg border border-gold/40 bg-card p-3 text-sm">
           Como Consolidador, tú defines el calendario.{" "}
           <Link className="font-bold text-blue underline" href={`/i/${ventureId}/calendario`}>Definir calendario ahora</Link> y luego vuelve aquí.
         </p>

@@ -22,7 +22,7 @@ export default async function MinutesPage({ params }: { params: Promise<{ ventur
         <p className="text-sm">Participantes: {m.people.join(", ")}</p>
       </header>
       {m.decision?.decision && (
-        <section className="rounded-xl border-2 border-navy p-4">
+        <section className="rounded-xl border border-foreground/20 p-4">
           <h2 className="text-xl font-black">Decisión: {m.decision.decision}</h2>
           <p className="whitespace-pre-wrap">Plan de 7 días: {m.decision.plan?.text}</p>
         </section>

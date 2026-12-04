@@ -8,7 +8,6 @@ import { PHASES } from "@/method/blueprint";
 import { newVersion, publishVersion } from "../../actions";
 import { ContentEditor, type Row } from "./content-editor";
 import { ExportButton } from "./export-button";
-import { ThemeForm } from "./theme-form";
 
 export default async function PreviewPage({ params }: { params: Promise<{ ventureId: string }> }) {
   const { ventureId } = await params;
@@ -38,7 +37,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ ventur
   return (
     <>
       <AppHeader email={user.email} />
-      {venture.is_test && <div className="bg-orange py-1 text-center text-sm font-extrabold text-navy">PRUEBA</div>}
+      {venture.is_test && <div className="border-b border-orange/20 bg-orange/10 py-1.5 text-center text-xs font-semibold tracking-wide text-orange">PRUEBA</div>}
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -52,7 +51,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ ventur
           </div>
         </div>
 
-        <section className="rounded-2xl border-2 border-gold bg-card p-5">
+        <section className="rounded-2xl border border-gold/40 bg-card p-5">
           <p className="text-xs font-extrabold uppercase tracking-wide text-blue">¿Qué hago ahora?</p>
           {draft ? (
             <>
@@ -76,8 +75,6 @@ export default async function PreviewPage({ params }: { params: Promise<{ ventur
             </>
           )}
         </section>
-
-        <ThemeForm ventureId={ventureId} theme={venture.theme ?? {}} />
 
         {PHASES.map((p) => (
           <ContentEditor

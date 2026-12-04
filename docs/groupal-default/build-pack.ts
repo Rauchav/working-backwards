@@ -196,7 +196,7 @@ export function buildPack(raw: string) {
   return {
     format: "working-backwards.pack" as const,
     schema_version: 1 as const,
-    venture: { name: "Groupal", brief, theme: { primary: "#002356", accent: "#E2A90B", font: "Nunito" } },
+    venture: { name: "Groupal", brief },
     content: {
       phases: [0, 1, 2, 3, 4, 5].map((n) => ({
         phase_number: n,

@@ -155,7 +155,7 @@ function RowForm({ fields, initial, onSave, onCancel, onDone }: {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <form className="space-y-2 rounded-lg border-2 border-blue p-3" onSubmit={(e) => {
+    <form className="space-y-2 rounded-lg border border-blue/40 p-3" onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
         const r = await onSave(d);

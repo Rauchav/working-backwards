@@ -45,11 +45,11 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 export function renderEmail(idea: string, link: string, t: ReturnType<Tpl>) {
   const lines = t.lines.filter(Boolean);
-  const html = `<div style="font-family:Nunito,Arial,sans-serif;max-width:560px;margin:auto;color:#0f1b33">
-<p style="font-size:22px;font-weight:900;margin:0 0 16px"><span style="color:#002356">Working</span> <span style="color:#E2A90B">Backwards</span></p>
-<p style="font-size:13px;color:#4f5d7a;margin:0 0 8px">${esc(idea)}</p>
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;color:#18181b">
+<p style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0 0 16px">Working Backwards</p>
+<p style="font-size:13px;color:#52525b;margin:0 0 8px">${esc(idea)}</p>
 ${lines.map((l) => `<p style="font-size:15px;line-height:1.5">${esc(l)}</p>`).join("")}
-${t.cta ? `<p><a href="${esc(link)}" style="display:inline-block;background:#E2A90B;color:#002356;font-weight:800;padding:12px 20px;border-radius:10px;text-decoration:none">${esc(t.cta)}</a></p>` : ""}
+${t.cta ? `<p><a href="${esc(link)}" style="display:inline-block;background:#18181b;color:#fafafa;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none">${esc(t.cta)}</a></p>` : ""}
 </div>`;
   return { html, text: [...lines, t.cta ? `${t.cta}: ${link}` : ""].join("\n") };
 }

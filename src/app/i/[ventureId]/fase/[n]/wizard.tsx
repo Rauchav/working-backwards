@@ -78,7 +78,7 @@ export function Wizard(props: {
 
   if (props.submitted) {
     return (
-      <section className="rounded-2xl border-2 border-green bg-card p-6">
+      <section className="rounded-2xl border border-green/40 bg-card p-6">
         <h2 className="text-xl font-black text-navy">✔ Enviaste tus respuestas</h2>
         <p className="mt-2">Ya no puedes editarlas (el Consolidador puede reabrirlas con un motivo). No las comentes con nadie hasta la reunión.</p>
         <Link href={`/i/${ventureId}`} className={cn(buttonVariants({ variant: "gold", size: "xl" }), "mt-4")}>Volver al mapa</Link>
@@ -163,7 +163,7 @@ export function Wizard(props: {
           {!confirm ? (
             <Button variant="gold" size="xl" disabled={errorCount > 0 || save === "saving"} onClick={() => setConfirm(true)}>Enviar mis respuestas</Button>
           ) : (
-            <div className="space-y-3 rounded-xl border-2 border-gold bg-card p-4" role="alertdialog" aria-labelledby="confirm-title">
+            <div className="space-y-3 rounded-xl border border-gold/40 bg-card p-4" role="alertdialog" aria-labelledby="confirm-title">
               <p id="confirm-title" className="font-extrabold text-navy">¿Enviar ahora? Después no podrás editar.</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="gold" size="lg" disabled={pending} onClick={() => start(async () => {
@@ -211,7 +211,7 @@ function QuestionScreen({ q, n, total, a, onChange }: { q: WizardQuestion; n: nu
         <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(Object.keys(TAGS) as Tag[]).map((t) => (
             <button key={t} type="button" aria-pressed={a.tag === t} onClick={() => { setTouched(true); onChange({ tag: t }); }}
-              className={cn("rounded-xl border-2 p-2 text-left text-sm font-extrabold transition", a.tag === t ? `${TAGS[t].className} border-navy` : "border-border bg-card hover:border-blue")}>
+              className={cn("rounded-xl border p-2 text-left text-sm font-extrabold transition", a.tag === t ? `${TAGS[t].className} border-navy` : "border-border bg-card hover:border-blue")}>
               {TAGS[t].short} {TAGS[t].label}
             </button>
           ))}
@@ -245,7 +245,7 @@ function SummaryRow({ title, tag, check, onClick }: { title: string; tag?: Tag |
   const ok = !check.errors.length;
   return (
     <li>
-      <button onClick={onClick} className={cn("w-full rounded-lg border-2 bg-card p-3 text-left", ok ? "border-border" : "border-red")}>
+      <button onClick={onClick} className={cn("w-full rounded-lg border bg-card p-3 text-left", ok ? "border-border" : "border-red")}>
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold">{title}</span>
           <span className="shrink-0 text-sm font-bold">{tag ? <TagChip tag={tag} /> : null} {ok ? "✔" : "✖"}</span>

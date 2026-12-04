@@ -60,10 +60,10 @@ export default async function TeamPage({ params }: { params: Promise<{ ventureId
                 <p className="font-extrabold text-navy">{m.full_name ?? m.email ?? "Sin nombre"}</p>
                 <div className="flex flex-wrap gap-1 text-xs font-bold">
                   <span className="rounded-full bg-muted px-2 py-0.5">{m.role ? ROLES[m.role].label : "Sin rol"}</span>
-                  <span className={`rounded-full px-2 py-0.5 ${m.status === "active" ? "bg-green text-white" : m.status === "pending" ? "bg-gold text-navy" : "bg-red text-white"}`}>
+                  <span className={`rounded-full px-2 py-0.5 ${m.status === "active" ? "bg-green/15 text-green ring-1 ring-inset ring-green/30" : m.status === "pending" ? "bg-orange/15 text-orange ring-1 ring-inset ring-orange/30" : "bg-red/15 text-red ring-1 ring-inset ring-red/30"}`}>
                     {m.status === "active" ? "Activo" : m.status === "pending" ? "Pendiente" : "Rechazado"}
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 ${m.committed_at ? "bg-green text-white" : "bg-muted"}`}>{m.committed_at ? "✔ Comprometido" : "Sin compromiso"}</span>
+                  <span className={`rounded-full px-2 py-0.5 ${m.committed_at ? "bg-green/15 text-green ring-1 ring-inset ring-green/30" : "bg-muted text-muted-foreground"}`}>{m.committed_at ? "✔ Comprometido" : "Sin compromiso"}</span>
                   {m.calendar_accepted_at && <span className="rounded-full bg-muted px-2 py-0.5">✔ Calendario</span>}
                 </div>
               </div>

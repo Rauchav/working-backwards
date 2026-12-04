@@ -46,7 +46,7 @@ export default async function TestZone() {
           </ul>
         </section>
 
-        <section className="space-y-3 rounded-xl border-2 border-red bg-card p-4">
+        <section className="space-y-3 rounded-xl border border-red/40 bg-card p-4">
           <h2 className="text-lg font-black text-navy">Eliminar ideas de prueba</h2>
           <p className="text-sm">Se borrarán <strong>{plan.ventures.length} ideas</strong>, sus datos, <strong>{plan.files.length} archivos</strong> y <strong>{plan.users.length} cuentas</strong> creadas solo para ellas{plan.users.length ? ` (${plan.users.map((u) => u.email).join(", ")})` : ""}. Nunca se borran las cuentas de propietario ni las ideas reales.</p>
           {rows.length > 0 && <p className="text-xs text-muted-foreground">Filas: {rows.map(([t, n]) => `${t} ${n}`).join(" · ")}</p>}

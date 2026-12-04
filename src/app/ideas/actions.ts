@@ -61,20 +61,6 @@ export async function newVersion(ventureId: string, reason?: string): Promise<Ac
   return friendly(error);
 }
 
-export async function saveTheme(ventureId: string, theme: { primary?: string; accent?: string; font?: string; logoUrl?: string }): Promise<ActionResult> {
-  const hex = /^#[0-9a-fA-F]{6}$/;
-  const clean = {
-    ...(theme.primary && hex.test(theme.primary) ? { primary: theme.primary } : {}),
-    ...(theme.accent && hex.test(theme.accent) ? { accent: theme.accent } : {}),
-    ...(theme.font?.trim() ? { font: theme.font.trim().slice(0, 60) } : {}),
-    ...(theme.logoUrl?.startsWith("https://") ? { logoUrl: theme.logoUrl } : {}),
-  };
-  const supabase = await createClient();
-  const { error } = await supabase.from("ventures").update({ theme: clean }).eq("id", ventureId);
-  revalidatePath("/", "layout");
-  return friendly(error);
-}
-
 async function requireOwner() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -113,15 +99,9 @@ export async function createIdea(brief: Brief, isTest: boolean): Promise<ActionR
   if (!b.success) return { ok: false, error: "Hay respuestas demasiado largas." };
   const missing = missingRequired(b.data);
   if (missing.length) return { ok: false, error: `Faltan campos obligatorios (puedes escribir “no sé”): ${missing.join(", ")}` };
-  const hex = /^#[0-9a-fA-F]{6}$/;
-  const theme = {
-    ...(hex.test(b.data.theme_primary ?? "") ? { primary: b.data.theme_primary } : {}),
-    ...(hex.test(b.data.theme_accent ?? "") ? { accent: b.data.theme_accent } : {}),
-    ...(b.data.theme_font?.trim() ? { font: b.data.theme_font.trim().slice(0, 60) } : {}),
-  };
   const db = createAdminClient();
   const { data, error } = await db.from("ventures").insert({
-    name: b.data.name.trim(), brief: b.data, theme, is_test: isTest, ai_mock: isTest, created_by: user.id,
+    name: b.data.name.trim(), brief: b.data, is_test: isTest, ai_mock: isTest, created_by: user.id,
     video_link: /^https?:\/\//.test(b.data.video_link ?? "") ? b.data.video_link : null,
   }).select("id").single();
   if (error) return friendly(error);

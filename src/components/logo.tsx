@@ -1,14 +1,11 @@
 import { cn } from "@/lib/utils";
 
-/** Text-only platform logo. An idea may pass its own logo URL to replace it. */
-export function Logo({ className, logoUrl, name }: { className?: string; logoUrl?: string | null; name?: string }) {
-  if (logoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logoUrl} alt={name ?? "Logo"} className={cn("h-8 w-auto", className)} />;
-  }
+/** Platform wordmark. Fixed: ideas never change the platform's look. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("text-xl font-black tracking-tight leading-none", className)}>
-      <span className="text-navy">Working</span> <span className="text-gold">Backwards</span>
+    <span className={cn("inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight leading-none text-foreground", className)}>
+      <span aria-hidden className="grid size-6 place-items-center rounded-md bg-foreground text-[11px] font-bold text-background">WB</span>
+      Working Backwards
     </span>
   );
 }

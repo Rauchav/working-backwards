@@ -75,13 +75,13 @@ function Timer({ agenda, storageKey }: { agenda: { key: string; label: string; m
   const total = agenda.reduce((m, a) => m + a.minutes, 0);
 
   return (
-    <section className="space-y-3 rounded-xl border-2 border-navy bg-card p-4" aria-labelledby="agenda-title">
+    <section className="space-y-3 rounded-xl border border-foreground/20 bg-card p-4" aria-labelledby="agenda-title">
       <h2 id="agenda-title" className="text-lg font-black text-navy">Agenda ({total} min)</h2>
       <ol className="grid gap-2 sm:grid-cols-3">
         {agenda.map((a, i) => (
           <li key={a.key}>
             <button onClick={() => jump(i)} aria-current={i === seg ? "step" : undefined}
-              className={`w-full rounded-lg border-2 p-2 text-left text-sm ${i === seg ? "border-gold bg-gold/20 font-extrabold" : i < seg ? "border-green" : "border-border"}`}>
+              className={`w-full rounded-lg border p-2 text-left text-sm ${i === seg ? "border-gold bg-gold/20 font-extrabold" : i < seg ? "border-green" : "border-border"}`}>
               {i < seg ? "✔ " : ""}{a.label} · {a.minutes} min
             </button>
           </li>
@@ -154,7 +154,7 @@ function PointEditor({ ventureId, phase, p, members, canEdit }: { ventureId: str
           </label>
           <Button disabled={pending || !agreement.trim()} onClick={() => save({ agreement: agreement.trim() })}>Registrar acuerdo</Button>
           {(kind === "dato" || p.status === "nadie_sabe") && (
-            <div className="space-y-2 rounded-lg border-2 border-dashed p-3">
+            <div className="space-y-2 rounded-lg border border-dashed p-3">
               <p className="text-sm font-bold">Crear tarea (responsable y fecha)</p>
               <Input aria-label="Título de la tarea" value={task.title} onChange={(e) => setTask({ ...task, title: e.target.value })} />
               <div className="grid gap-2 sm:grid-cols-3">

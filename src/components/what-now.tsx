@@ -9,8 +9,8 @@ export function WhatNow({ title, steps, action }: {
   action?: { label: string; href: string };
 }) {
   return (
-    <section aria-labelledby="what-now" className="rounded-2xl border-2 border-gold bg-card p-5 shadow-sm">
-      <p id="what-now" className="text-xs font-extrabold uppercase tracking-wide text-blue">¿Qué hago ahora?</p>
+    <section aria-labelledby="what-now" className="rounded-2xl border border-gold/30 bg-gradient-to-b from-gold/[0.08] to-card p-6 shadow-[0_20px_60px_-30px_rgb(99_102_241/0.5)]">
+      <p id="what-now" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue">¿Qué hago ahora?</p>
       <h2 className="mt-1 text-lg font-extrabold text-navy">{title}</h2>
       {steps && steps.length > 0 && (
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">

@@ -18,8 +18,10 @@ export type MatrixRow = {
   stars: number; myStar: boolean;
 };
 
-const STATE_COLORS: Record<ConsolidationState, string> = { coinciden: "#048943", difieren: "#E86300", nadie_sabe: "#DA1200", incompleto: "#4f5d7a" };
-const TAG_COLORS: Record<Tag, string> = { C: "#048943", H: "#1b4487", D: "#E86300", P: "#4f5d7a" };
+const STATE_COLORS: Record<ConsolidationState, string> = { coinciden: "#34d399", difieren: "#fbbf24", nadie_sabe: "#f87171", incompleto: "#71717a" };
+const TIP = { contentStyle: { background: "#18181b", border: "1px solid rgb(228 228 231 / 0.12)", borderRadius: 10, color: "#f2f2f3" }, itemStyle: { color: "#f2f2f3" }, cursor: { fill: "rgb(255 255 255 / 0.04)" } };
+const TICK = { fill: "#a1a1aa", fontSize: 12 };
+const TAG_COLORS: Record<Tag, string> = { C: "#34d399", H: "#7fb0ff", D: "#fbbf24", P: "#71717a" };
 
 export function Matrix(props: {
   ventureId: string; phase: number; round: number; currentRound: number; rows: MatrixRow[]; people: string[];
@@ -53,15 +55,15 @@ export function Matrix(props: {
           <figcaption className="font-black text-navy">Estados de las preguntas</figcaption>
           <div className="h-56"><ResponsiveContainer><PieChart>
             <Pie data={donut} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} label={({ value }) => value}>
-              {donut.map((d) => <Cell key={d.key} fill={STATE_COLORS[d.key]} />)}
-            </Pie><Tooltip /><Legend />
+              {donut.map((d) => <Cell key={d.key} fill={STATE_COLORS[d.key]} stroke="#0a0a0b" />)}
+            </Pie><Tooltip {...TIP} /><Legend />
           </PieChart></ResponsiveContainer></div>
           <p className="sr-only">{donut.map((d) => `${d.name}: ${d.value}`).join(", ")}</p>
         </figure>
         <figure className="rounded-xl border bg-card p-4">
           <figcaption className="font-black text-navy">Etiquetas por participante</figcaption>
           <div className="h-56"><ResponsiveContainer><BarChart data={bars}>
-            <XAxis dataKey="name" fontSize={12} /><YAxis allowDecimals={false} fontSize={12} /><Tooltip /><Legend />
+            <XAxis dataKey="name" tick={TICK} stroke="#3f3f46" /><YAxis allowDecimals={false} tick={TICK} stroke="#3f3f46" /><Tooltip {...TIP} /><Legend />
             {(Object.keys(TAGS) as Tag[]).map((t) => <Bar key={t} dataKey={t} name={`[${t}] ${TAGS[t].label}`} stackId="a" fill={TAG_COLORS[t]} />)}
           </BarChart></ResponsiveContainer></div>
           <p className="sr-only">{bars.map((b) => `${b.name}: ${(Object.keys(TAGS) as Tag[]).map((t) => `${t} ${b[t as keyof typeof b]}`).join(", ")}`).join("; ")}</p>
@@ -70,7 +72,7 @@ export function Matrix(props: {
       )}
 
       {props.coherence.length > 0 && (
-        <section className="rounded-xl border-2 border-orange bg-card p-4">
+        <section className="rounded-xl border border-orange/40 bg-card p-4">
           <h2 className="font-black text-navy">Coherencia comunicado ↔ respuestas</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {props.coherence.map((c, i) => <li key={i}><strong>Comunicado:</strong> “{c.press_release_quote}” · <strong>{c.who}:</strong> “{c.answer_quote}” — {c.note}</li>)}
@@ -150,7 +152,7 @@ function MatrixCard({ row, n, ventureId, phase, round, canStar }: { row: MatrixR
           {canStar ? (
             <button aria-pressed={row.myStar} aria-label={row.myStar ? "Quitar estrella" : "Marcar con estrella"} disabled={pending}
               onClick={() => start(async () => { const r = await toggleStar(ventureId, phase, round, row.id, !row.myStar); setErr(r.ok ? null : r.error); router.refresh(); })}
-              className={cn("rounded-full border px-2 py-0.5 text-sm font-bold", row.myStar ? "border-gold bg-gold text-navy" : "bg-card")}>
+              className={cn("rounded-full border px-2 py-0.5 text-sm font-bold", row.myStar ? "border-gold/50 bg-gold/15 text-gold" : "bg-card")}>
               {row.myStar ? "★" : "☆"} {row.stars}
             </button>
           ) : row.stars > 0 && <span className="text-sm font-bold">★ {row.stars}</span>}
@@ -208,7 +210,7 @@ function ScorecardSummary({ block }: { block: { responses: { name: string; data:
 
 function Gate({ ventureId, phase, currentRound, gate, canVote }: { ventureId: string; phase: number; currentRound: number; gate: { id: string; text: string; votes: { name: string; accepted: boolean; comment: string }[]; mine: { accepted: boolean; comment: string } | null }[]; canVote: boolean }) {
   return (
-    <section id="puerta" className="space-y-3 rounded-xl border-2 border-gold bg-card p-4" aria-labelledby="gate-title">
+    <section id="puerta" className="space-y-3 rounded-xl border border-gold/40 bg-card p-4" aria-labelledby="gate-title">
       <h2 id="gate-title" className="text-xl font-black text-navy">Puerta de la fase</h2>
       <p className="text-sm">Marca cada acuerdo que aceptas. Si no estás de acuerdo, escribe qué falta. La fase se cierra cuando todos marcan todo.</p>
       <ul className="space-y-3">{gate.map((g) => <GateItem key={g.id} ventureId={ventureId} phase={phase} round={currentRound} g={g} canVote={canVote} />)}</ul>

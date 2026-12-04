@@ -19,7 +19,7 @@ export const TAGS: Record<Tag, { label: string; short: string; className: string
   C: {
     label: "Comprobado",
     short: "[C]",
-    className: "bg-green text-white",
+    className: "bg-green/15 text-green ring-1 ring-inset ring-green/30",
     help: "Tiene una fuente real que cualquiera puede revisar (estudio, entrevista registrada, dato oficial, venta real).",
     good: "“42 de 60 encuestados pagan hoy por este servicio” — Fuente: encuesta propia, 10/03, hoja enlazada.",
     bad: "“El mercado es enorme” — Fuente: ninguna.",
@@ -27,7 +27,7 @@ export const TAGS: Record<Tag, { label: string; short: string; className: string
   H: {
     label: "Hipótesis",
     short: "[H]",
-    className: "bg-blue text-white",
+    className: "bg-blue/15 text-blue ring-1 ring-inset ring-blue/30",
     help: "Lo crees, pero no está probado. Las cifras de proyecciones o del modelo financiero siempre son hipótesis.",
     good: "“Ticket promedio de 25 USD por pedido (mensual)” — Fuente: modelo financiero v2. Dato pendiente: validar con 10 clientes.",
     bad: "“Ticket de 25” etiquetado [C] porque está en el Excel.",
@@ -35,7 +35,7 @@ export const TAGS: Record<Tag, { label: string; short: string; className: string
   D: {
     label: "Decisión",
     short: "[D]",
-    className: "bg-orange text-navy",
+    className: "bg-orange/15 text-orange ring-1 ring-inset ring-orange/30",
     help: "Es una elección que el equipo puede tomar, no algo que se averigua.",
     good: "“Empezamos solo en una ciudad durante los primeros 6 meses.”",
     bad: "“Los clientes prefieren pagar con tarjeta” (eso se averigua: es [H] o [C]).",
@@ -43,7 +43,7 @@ export const TAGS: Record<Tag, { label: string; short: string; className: string
   P: {
     label: "Pendiente",
     short: "[P]",
-    className: "bg-muted-foreground text-white",
+    className: "bg-white/5 text-muted-foreground ring-1 ring-inset ring-white/10",
     help: "Hoy no lo sabes. Es una respuesta válida y honesta: escribe qué dato falta.",
     good: "“No sé qué permisos se necesitan.” Dato pendiente: consultar a un abogado.",
     bad: "Dejar la casilla vacía o inventar una cifra.",
@@ -417,10 +417,10 @@ export const QUIZ = [
 ];
 
 export const CONSOLIDATION_STATES = {
-  coinciden: { label: "Coinciden", icon: "✔", className: "bg-green text-white" },
-  difieren: { label: "Difieren", icon: "≠", className: "bg-orange text-navy" },
-  nadie_sabe: { label: "Nadie sabe", icon: "?", className: "bg-red text-white" },
-  incompleto: { label: "Incompleto", icon: "…", className: "bg-muted-foreground text-white" },
+  coinciden: { label: "Coinciden", icon: "✔", className: "bg-green/15 text-green ring-1 ring-inset ring-green/30" },
+  difieren: { label: "Difieren", icon: "≠", className: "bg-orange/15 text-orange ring-1 ring-inset ring-orange/30" },
+  nadie_sabe: { label: "Nadie sabe", icon: "?", className: "bg-red/15 text-red ring-1 ring-inset ring-red/30" },
+  incompleto: { label: "Incompleto", icon: "…", className: "bg-white/5 text-muted-foreground ring-1 ring-inset ring-white/10" },
 } as const;
 export type ConsolidationState = keyof typeof CONSOLIDATION_STATES;
 

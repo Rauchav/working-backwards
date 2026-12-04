@@ -5,12 +5,6 @@ import { getVentureContext, currentPhase } from "@/lib/venture";
 export default async function VentureLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ventureId: string }> }) {
   const { ventureId } = await params;
   const { venture, user, role, isOwner, phases, onboarded } = await getVentureContext(ventureId);
-  const t = venture.theme ?? {};
-  const style = {
-    ...(t.primary ? { "--primary": t.primary } : {}),
-    ...(t.accent ? { "--brand-accent": t.accent } : {}),
-    ...(t.font ? { "--font-nunito": `'${t.font}', system-ui, sans-serif`, fontFamily: `'${t.font}', system-ui, sans-serif` } : {}),
-  } as React.CSSProperties;
   const cur = currentPhase(phases);
   const base = `/i/${ventureId}`;
   const nav = [
@@ -22,27 +16,24 @@ export default async function VentureLayout({ children, params }: { children: Re
   ];
 
   return (
-    <div style={style}>
-      {t.font && (
-        <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(t.font)}:wght@400;700;900&display=swap`} />
-      )}
-      <AppHeader email={user.email} logoUrl={t.logoUrl} ideaName={venture.name} />
+    <div>
+      <AppHeader email={user.email} />
       {venture.is_test && (
-        <div role="status" className="bg-orange px-4 py-1 text-center text-sm font-extrabold text-navy">
+        <div role="status" className="border-b border-orange/20 bg-orange/10 px-4 py-1.5 text-center text-xs font-semibold tracking-wide text-orange">
           PRUEBA — los correos se simulan y estos datos se pueden borrar
         </div>
       )}
-      <nav aria-label="Secciones de la idea" className="border-b bg-card">
+      <nav aria-label="Secciones de la idea" className="border-b bg-background/40">
         <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4">
-          <span className="mr-2 hidden shrink-0 items-center font-black text-navy sm:flex">{venture.name}</span>
+          <span className="mr-3 hidden shrink-0 items-center border-r pr-4 text-sm font-semibold text-foreground sm:flex">{venture.name}</span>
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="shrink-0 rounded-md px-3 py-2.5 text-sm font-bold text-blue hover:bg-muted">
+            <Link key={n.href} href={n.href} className="shrink-0 rounded-md px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               {n.label}
             </Link>
           ))}
         </div>
       </nav>
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">{children}</main>
     </div>
   );
 }

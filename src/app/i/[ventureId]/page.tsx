@@ -5,11 +5,11 @@ import { currentPhase, fmtDate, getVentureContext, type Phase } from "@/lib/vent
 import { cn } from "@/lib/utils";
 
 const STATUS: Record<Phase["status"], { label: string; icon: string; className: string }> = {
-  locked: { label: "Con candado", icon: "🔒", className: "border-border bg-muted text-muted-foreground" },
-  open: { label: "Respuestas abiertas", icon: "✍️", className: "border-blue bg-card text-navy" },
-  consolidating: { label: "Consolidando", icon: "⚙️", className: "border-orange bg-card text-navy" },
-  published: { label: "Matriz publicada · reunión", icon: "📋", className: "border-gold bg-card text-navy" },
-  closed: { label: "Cerrada", icon: "✔", className: "border-green bg-card text-navy" },
+  locked: { label: "Con candado", icon: "🔒", className: "border-border bg-transparent text-muted-foreground opacity-70" },
+  open: { label: "Respuestas abiertas", icon: "✍️", className: "border-blue/40 bg-card text-navy" },
+  consolidating: { label: "Consolidando", icon: "⚙️", className: "border-orange/40 bg-card text-navy" },
+  published: { label: "Matriz publicada · reunión", icon: "📋", className: "border-gold/40 bg-card text-navy" },
+  closed: { label: "Cerrada", icon: "✔", className: "border-green/30 bg-card text-navy" },
 };
 
 type Progress = { user_id: string; full_name: string | null; role: string | null; answered: number; submitted: boolean };
@@ -55,14 +55,14 @@ export default async function JourneyMap({ params }: { params: Promise<{ venture
 
       <section aria-labelledby="map-title">
         <h2 id="map-title" className="mb-3 text-xl font-black text-navy">Mapa del viaje</h2>
-        <ol className="relative space-y-3 border-l-4 border-dashed border-border pl-6">
+        <ol className="relative space-y-3 border-l border-dashed border-border pl-6">
           {PHASES.map((spec) => {
             const p = phases.find((x) => x.phase_number === spec.number);
             const st = STATUS[p?.status ?? "locked"];
             const isCur = cur?.phase_number === spec.number;
             const href = p && p.status !== "locked" && role && onboarded ? `/i/${ventureId}/fase/${spec.number}` : null;
             const body = (
-              <div className={cn("rounded-xl border-2 p-4", st.className, isCur && "ring-4 ring-gold/40")}>
+              <div className={cn("rounded-xl border p-4", st.className, isCur && "ring-2 ring-gold/25")}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-extrabold">{spec.title}</p>
                   <span className="text-sm font-bold"><span aria-hidden>{st.icon}</span> {st.label}{p && p.round > 1 ? ` · ronda ${p.round}` : ""}</span>
@@ -83,7 +83,7 @@ export default async function JourneyMap({ params }: { params: Promise<{ venture
           })}
           <li className="relative">
             <span aria-hidden className={cn("absolute -left-[34px] top-5 size-4 rounded-full border-4 border-background", venture.decision ? "bg-green" : "bg-border")} />
-            <div className="rounded-xl border-2 border-navy bg-navy p-4 text-white">
+            <div className="rounded-xl border border-gold/40 bg-gold/10 p-4 text-foreground">
               <p className="font-extrabold">Decisión final</p>
               <p className="text-sm">{venture.decision ? `Decisión registrada: ${venture.decision}` : "GO / AJUSTAR / NO-GO (la toman las personas, no Claude)."}</p>
             </div>
@@ -101,7 +101,7 @@ export default async function JourneyMap({ params }: { params: Promise<{ venture
             {progress.map((m) => (
               <li key={m.user_id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-semibold">{m.full_name ?? "Participante"}</span>
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", m.submitted ? "bg-green text-white" : "bg-muted text-navy")}>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", m.submitted ? "bg-green/15 text-green ring-1 ring-inset ring-green/30" : "bg-muted text-muted-foreground")}>
                   {m.submitted ? "✔ Enviado" : `${m.answered}/${total} respondidas`}
                 </span>
               </li>

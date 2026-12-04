@@ -73,7 +73,7 @@ export default async function HomePage() {
                 <Link href={href} className="block h-full rounded-2xl border bg-card p-5 shadow-sm transition hover:border-blue">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-lg font-extrabold text-navy">{v.name}</h2>
-                    {v.is_test && <Badge className="bg-orange text-navy">PRUEBA</Badge>}
+                    {v.is_test && <Badge className="bg-orange/15 text-orange ring-1 ring-inset ring-orange/30">PRUEBA</Badge>}
                   </div>
                   <p className="mt-1 text-sm font-semibold">{v.decision ? `Decisión: ${v.decision}` : STATUS[v.status] ?? v.status}</p>
                   {s && v.status === "published" && (

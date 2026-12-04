@@ -3,6 +3,7 @@
 Plataforma reutilizable para validar **cualquier idea de negocio** en equipo con el método Working Backwards (PR/FAQ): Preparación + 5 fases + 4 puertas + decisión final, respuestas ciegas, consolidación asistida por Claude y decisiones tomadas por las personas.
 
 - **Stack:** Next.js 15 (App Router) + TypeScript + Tailwind 4 + shadcn/ui · Supabase (Postgres, Auth, Storage, RLS) · Anthropic SDK (solo servidor) · Resend · Recharts · Vercel (+ Cron).
+- **Un solo estilo visual** (oscuro, definido en `src/app/globals.css`): ninguna idea cambia colores, tipografía ni logo de la plataforma.
 - **El método es código** (`src/method/blueprint.ts`); **el contenido de cada idea es dato** (tablas `content_*`, versionado por idea). El código no menciona ningún negocio concreto.
 
 ## 1. Instalación local

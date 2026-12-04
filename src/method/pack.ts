@@ -4,14 +4,6 @@ import { BLOCK_TYPES, type BlockType } from "./blueprint";
 
 const phaseNumber = z.number().int().min(0).max(5);
 const blockType = z.enum(Object.keys(BLOCK_TYPES) as [BlockType, ...BlockType[]]);
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-
-export const ThemeSchema = z.object({
-  primary: hex.optional(),
-  accent: hex.optional(),
-  font: z.string().max(60).optional(),
-  logoUrl: z.string().url().optional(),
-});
 
 export const ContentSchema = z.object({
   phases: z.array(z.object({
@@ -46,7 +38,7 @@ export const PackSchema = z.object({
   venture: z.object({
     name: z.string().min(1).max(120),
     brief: z.record(z.string(), z.unknown()).default({}),
-    theme: ThemeSchema.default({}),
+    theme: z.unknown().optional(), // legacy packs: ignored, the platform has one fixed style
   }),
   content: ContentSchema,
 });

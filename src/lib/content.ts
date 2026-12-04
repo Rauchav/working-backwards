@@ -50,7 +50,6 @@ export async function createVentureFromPack(admin: SupabaseClient, ownerId: stri
     await admin.from("ventures").insert({
       name: pack.venture.name,
       brief: pack.venture.brief,
-      theme: pack.venture.theme,
       is_test: opts.isTest ?? false,
       ai_mock: opts.isTest ?? false,
       created_by: ownerId,
@@ -66,7 +65,7 @@ export async function createVentureFromPack(admin: SupabaseClient, ownerId: stri
 }
 
 export async function exportPack(db: SupabaseClient, ventureId: string): Promise<Pack> {
-  const v = check(await db.from("ventures").select("name, brief, theme, content_version_id").eq("id", ventureId).single(), "venture");
+  const v = check(await db.from("ventures").select("name, brief, content_version_id").eq("id", ventureId).single(), "venture");
   let versionId = v.content_version_id as string | null;
   if (!versionId) {
     const draft = check(
@@ -78,7 +77,7 @@ export async function exportPack(db: SupabaseClient, ventureId: string): Promise
   return {
     format: "working-backwards.pack",
     schema_version: 1,
-    venture: { name: v.name, brief: v.brief ?? {}, theme: v.theme ?? {} },
+    venture: { name: v.name, brief: v.brief ?? {} },
     content: await loadContent(db, versionId!),
   };
 }
