@@ -34,3 +34,13 @@ export async function skipDeadline(ventureId: string, phase: number): Promise<Ac
   revalidatePath(`/i/${ventureId}`, "layout");
   return { ok: true };
 }
+
+/** Test ideas run the agents in simulated mode by default; this switches this idea to real Claude (with cost). */
+export async function setRealAi(ventureId: string, real: boolean): Promise<ActionResult> {
+  if (!(await guard(ventureId))) return { ok: false, error: "Solo en ideas de prueba." };
+  const db = createAdminClient();
+  await db.from("ventures").update({ ai_mock: !real }).eq("id", ventureId);
+  await db.from("audit_log").insert({ venture_id: ventureId, action: "test.real_ai", detail: { real } });
+  revalidatePath(`/i/${ventureId}`, "layout");
+  return { ok: true };
+}

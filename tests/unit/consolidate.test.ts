@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, consolidateQuestion, gateReadiness, proposeTasks, type CAnswer } from "@/lib/consolidate";
+import { blockTasks, buildAgenda, consolidateQuestion, gateReadiness, proposeTasks, summarizeBlocks, type CAnswer } from "@/lib/consolidate";
 
 const people = [{ user_id: "a", name: "Ana" }, { user_id: "b", name: "Beto" }, { user_id: "c", name: "Ceci" }];
 const q = { id: "q1", prompt: "¿Quién es el cliente?", section: "Cliente" };
@@ -49,5 +49,28 @@ describe("agenda, tareas y puerta", () => {
   it("preparación de la puerta", () => {
     expect(gateReadiness(rows)).toBe("falta");
     expect(gateReadiness([])).toBe("listo");
+  });
+});
+
+
+describe("bloques: puntos no claros", () => {
+  const blocks = [{ id: "b1", block_type: "unclear_points", title: "Puntos no claros", config: {} }];
+  const responses = [
+    { block_id: "b1", user_id: "a", data: { rows: [{ unclear: "Cómo se cobra la comisión", why: "Define ingresos" }, { unclear: "", why: "" }] } },
+    { block_id: "b1", user_id: "b", data: { rows: [{ unclear: "Quién entrega", why: "", phase: "2" }] } },
+  ];
+  it("un punto por fila con quién lo planteó, y una tarea por punto", () => {
+    const [s] = summarizeBlocks(blocks, responses, people);
+    expect(s.responded).toEqual(["Ana", "Beto"]);
+    expect(s.points.map((p) => [p.text, p.participants[0], p.phase])).toEqual([["Cómo se cobra la comisión", "Ana", null], ["Quién entrega", "Beto", 2]]);
+    const t = blockTasks([s]);
+    expect(t[0].title).toBe("Aclarar: Cómo se cobra la comisión");
+    expect(t[1].detail).toMatch(/Fase 2/);
+    expect(t.every((x) => x.question_id === "")).toBe(true);
+  });
+  it("otros bloques: solo resumen, sin puntos", () => {
+    const [s] = summarizeBlocks([{ ...blocks[0], block_type: "press_release" }], [], people);
+    expect(s.points).toEqual([]);
+    expect(s.summary).toMatch(/0 de 3/);
   });
 });

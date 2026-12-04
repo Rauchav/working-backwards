@@ -106,7 +106,9 @@ export function buildPack(raw: string) {
     {
       phase_number: 0, block_type: "unclear_points", title: "Lo que no queda claro de los documentos originales",
       instructions: `${L[hi[0] + 1]}\n\n${L[hi[0] + 2]}`,
-      config: { columns: [col("document", "Documento y sección", "text"), col("unclear", "Qué no queda claro"), col("why", "Por qué importa para la decisión"), col("phase", "Fase en que se resuelve", "select", ["1", "2", "3", "4", "5"])], minRows: 1, maxRows: 40 },
+      // Decided by the owner (2026-12-04): no "Documento y sección" nor "Fase en que se resuelve" columns;
+      // the phase of each point is proposed at consolidation and confirmed by the Consolidator.
+      config: { columns: [col("unclear", "Qué no queda claro"), col("why", "Por qué importa para la decisión")], minRows: 1, maxRows: 40 },
     },
     {
       phase_number: 1, block_type: "press_release", title: "PR del futuro",

@@ -92,3 +92,45 @@ export const REVIEW_CHECKLIST = [
   "Tareas propuestas",
   "Agenda de la reunión",
 ];
+
+// ───────── blocks (phases may be only blocks, e.g. the Preparation's table of unclear points) ─────────
+export type CBlock = { id: string; block_type: string; title: string; config: Record<string, unknown> };
+export type CBlockResponse = { block_id: string; user_id: string; data: Record<string, unknown> };
+export type BlockPoint = { text: string; why: string; participants: string[]; phase: number | null; task_title: string; task_detail: string };
+export type BlockSummary = {
+  block_id: string; title: string; block_type: string; responded: string[];
+  summary: string; coincidences: string[]; differences: string[]; points: BlockPoint[];
+};
+
+const rowsOf = (d: Record<string, unknown> | undefined) => ((d?.rows as Record<string, string>[]) ?? []).filter((r) => Object.values(r).some((v) => String(v ?? "").trim()));
+
+/** Without AI: one point per row of the unclear-points table (no merging, no phase guessing). */
+export function summarizeBlocks(blocks: CBlock[], responses: CBlockResponse[], people: CPerson[]): BlockSummary[] {
+  const name = (uid: string) => people.find((p) => p.user_id === uid)?.name ?? "Participante";
+  return blocks.map((b) => {
+    const rs = responses.filter((r) => r.block_id === b.id);
+    const points: BlockPoint[] = b.block_type !== "unclear_points" ? [] : rs.flatMap((r) =>
+      rowsOf(r.data).filter((row) => String(row.unclear ?? "").trim()).map((row) => {
+        const phase = Number(row.phase);
+        const text = String(row.unclear).trim();
+        return {
+          text, why: String(row.why ?? "").trim(), participants: [name(r.user_id)],
+          phase: phase >= 1 && phase <= 5 ? phase : null,
+          task_title: `Aclarar: ${short(text, 90)}`, task_detail: String(row.why ?? "").trim(),
+        };
+      }),
+    );
+    return {
+      block_id: b.id, title: b.title, block_type: b.block_type, responded: rs.map((r) => name(r.user_id)),
+      summary: `${rs.length} de ${people.length} participantes enviaron este bloque.${points.length ? ` ${points.length} puntos anotados.` : ""}`,
+      coincidences: [], differences: [], points,
+    };
+  });
+}
+
+export const blockTasks = (summaries: BlockSummary[]): ProposedTask[] =>
+  summaries.flatMap((s) => s.points.map((p) => ({
+    question_id: "",
+    title: p.task_title,
+    detail: [p.task_detail, p.phase ? `Se profundiza en la Fase ${p.phase}.` : "", `Anotado por: ${p.participants.join(", ")}.`].filter(Boolean).join(" "),
+  })));

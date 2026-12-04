@@ -15,11 +15,12 @@ export default async function JoinPage({ params, searchParams }: {
   async function join() {
     "use server";
     const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect(`/login?next=${encodeURIComponent(`/unirse/${codigo}`)}`);
     const { data, error } = await supabase.rpc("join_venture", { code: codigo });
     if (error) redirect(`/unirse/${encodeURIComponent(codigo)}?error=1`);
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: me } = await supabase.from("venture_members").select("status").eq("venture_id", data).eq("user_id", user!.id).single();
-    if (me?.status === "pending") await notify.toRole(data, "consolidator", "join_request", { name: user!.email }, "/equipo");
+    const { data: me } = await supabase.from("venture_members").select("status").eq("venture_id", data).eq("user_id", user.id).maybeSingle();
+    if (me?.status === "pending") await notify.toRole(data, "consolidator", "join_request", { name: user.email }, "/equipo");
     redirect(`/i/${data}/bienvenida`);
   }
 

@@ -67,7 +67,8 @@ export async function commit(ventureId: string, checks: boolean[], name: string)
   if (checks.length !== 5 || checks.some((c) => !c)) return { ok: false, error: "Marca las 5 casillas." };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: me } = await supabase.from("venture_members").select("full_name").eq("venture_id", ventureId).eq("user_id", user!.id).single();
+  if (!user) return { ok: false, error: "Sesión vencida: vuelve a entrar." };
+  const { data: me } = await supabase.from("venture_members").select("full_name").eq("venture_id", ventureId).eq("user_id", user.id).maybeSingle();
   const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
   if (!me?.full_name || norm(name) !== norm(me.full_name)) return { ok: false, error: "Escribe tu nombre completo tal como lo registraste." };
   return updateMe(ventureId, { committed_at: new Date().toISOString(), commitment_name: name.trim(), onboarding_step: 7 });

@@ -37,8 +37,16 @@ test("fase solo con bloques: consolidar → publicar → reunión → acta → c
   await expect(page.getByText("Puerta y cierre")).toBeVisible();
   await expect(page.getByText(/no tiene casillas de puerta/)).toBeVisible();
 
+  await expect(page.getByRole("heading", { name: "Resumen consolidado de los bloques" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Tareas propuestas/ })).toBeVisible();
+  await page.getByRole("button", { name: "Crear tarea" }).first().click();
+  await expect(page.getByText("✔ Tarea creada")).toBeVisible();
+  const { data: tasks } = await db.from("tasks").select("title, due_date, question_id").eq("venture_id", ventureId);
+  expect(tasks![0].title).toMatch(/^Aclarar:/);
+  expect(tasks![0].due_date).not.toBeNull(); // defaults to the Preparation meeting date
   await page.goto(`/i/${ventureId}/fase/0/matriz`);
   await expect(page.getByText(/solo tiene bloques, sin preguntas/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resumen consolidado de los bloques" })).toBeVisible();
   await expect(page.getByText("Beto Socio").first()).toBeVisible();
   await page.goto(`/i/${ventureId}/fase/0/reunion`);
   await expect(page.getByRole("heading", { name: "Respuestas de los bloques" })).toBeVisible();

@@ -12,15 +12,25 @@ import { CONSOLIDATION_STATES, DECISIONS, type ConsolidationState, type Tag } fr
 import { confirmRow, createTask, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
 import { BlockEditor } from "@/components/block-editor";
 import type { BlockData } from "@/lib/validation";
-import { fillAllWithSample, skipDeadline } from "./test-actions";
+import { fillAllWithSample, setRealAi, skipDeadline } from "./test-actions";
 
-export function TestTools({ ventureId, phase, status }: { ventureId: string; phase: number; status: string }) {
-  if (status !== "open") return null;
+export function TestTools({ ventureId, phase, status, aiMock, aiAvailable }: { ventureId: string; phase: number; status: string; aiMock: boolean; aiAvailable: boolean }) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-orange bg-card p-4 sm:flex-row sm:items-center">
-      <p className="text-sm font-extrabold">Herramientas de prueba:</p>
-      <ActionButton action={fillAllWithSample.bind(null, ventureId, phase)} label="Rellenar y enviar a todos con ejemplos" variant="outline" size="sm" />
-      <ActionButton action={skipDeadline.bind(null, ventureId, phase)} label="Acelerar tiempo: vencer la fecha límite" variant="outline" size="sm" />
+    <section className="space-y-2 rounded-xl border-2 border-dashed border-orange bg-card p-4">
+      <p className="text-sm font-extrabold">Herramientas de prueba</p>
+      {status === "open" && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <ActionButton action={fillAllWithSample.bind(null, ventureId, phase)} label="Rellenar y enviar a todos con ejemplos" variant="outline" size="sm" />
+          <ActionButton action={skipDeadline.bind(null, ventureId, phase)} label="Acelerar tiempo: vencer la fecha límite" variant="outline" size="sm" />
+        </div>
+      )}
+      <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
+        <span>Claude en esta idea: <strong>{aiMock ? "simulado (sin costo)" : "real (con costo)"}</strong></span>
+        {aiAvailable ? (
+          <ActionButton action={setRealAi.bind(null, ventureId, aiMock)} label={aiMock ? "Usar Claude real" : "Volver al modo simulado"} variant="outline" size="sm"
+            done={aiMock ? "Listo: la próxima consolidación usará Claude real." : "Listo: modo simulado."} />
+        ) : <span className="text-muted-foreground">(la API de Claude no está configurada en este servidor)</span>}
+      </div>
     </section>
   );
 }
@@ -132,22 +142,22 @@ function RowEditor({ ventureId, row }: { ventureId: string; row: ReviewRow }) {
   );
 }
 
-export function ProposedTasks({ ventureId, phase, members, items, source }: {
-  ventureId: string; phase: number; members: { id: string; name: string }[]; items: { question_id: string; title: string; detail: string; suggested_owner?: string }[]; source: string;
+export function ProposedTasks({ ventureId, phase, members, items, source, defaultDue }: {
+  ventureId: string; phase: number; members: { id: string; name: string }[]; items: { question_id: string; title: string; detail: string; suggested_owner?: string }[]; source: string; defaultDue?: string;
 }) {
   return (
     <section className="space-y-2 rounded-xl border bg-card p-4">
       <h3 className="font-black text-navy">Tareas propuestas ({items.length}) <span className="text-xs font-bold">{source === "claude" ? "Propuesto por Claude" : "Propuesta automática"}</span></h3>
-      <p className="text-sm">Asigna responsable y fecha para crearlas. También puedes hacerlo durante la reunión.</p>
-      <ul className="space-y-2">{items.map((t) => <TaskProposal key={t.question_id + t.title} ventureId={ventureId} phase={phase} members={members} t={t} />)}</ul>
+      <p className="text-sm">Asigna responsable y fecha para crearlas (por defecto, la fecha de la reunión de esta fase: se resuelven antes o en la reunión). También puedes hacerlo durante la reunión.</p>
+      <ul className="space-y-2">{items.map((t) => <TaskProposal key={t.question_id + t.title} ventureId={ventureId} phase={phase} members={members} t={t} defaultDue={defaultDue} source={source === "claude" ? "claude" : "auto"} />)}</ul>
     </section>
   );
 }
 
-function TaskProposal({ ventureId, phase, members, t }: { ventureId: string; phase: number; members: { id: string; name: string }[]; t: { question_id: string; title: string; detail: string; suggested_owner?: string } }) {
+function TaskProposal({ ventureId, phase, members, t, defaultDue, source }: { ventureId: string; phase: number; members: { id: string; name: string }[]; t: { question_id: string; title: string; detail: string; suggested_owner?: string }; defaultDue?: string; source: "claude" | "auto" }) {
   const [owner, setOwner] = useState("");
   const [free, setFree] = useState(t.suggested_owner ?? "");
-  const [due, setDue] = useState("");
+  const [due, setDue] = useState(defaultDue ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -161,7 +171,7 @@ function TaskProposal({ ventureId, phase, members, t }: { ventureId: string; pha
         <Input aria-label="O responsable externo" placeholder="o texto libre (p. ej. abogado)" value={free} onChange={(e) => setFree(e.target.value)} />
         <Input aria-label="Fecha" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         <Button size="sm" disabled={pending || !!msg} onClick={() => start(async () => {
-          const r = await createTask(ventureId, { phase, title: t.title, detail: t.detail, assignee_member_id: owner || null, assignee_text: owner ? null : free, due_date: due || null, question_id: t.question_id, source: "auto" });
+          const r = await createTask(ventureId, { phase, title: t.title, detail: t.detail, assignee_member_id: owner || null, assignee_text: owner ? null : free, due_date: due || null, question_id: t.question_id || null, source });
           setMsg(r.ok ? "✔ Tarea creada" : `⚠ ${r.error}`);
         })}>{msg ?? "Crear tarea"}</Button>
       </div>

@@ -12,7 +12,8 @@ export default async function MeetingPage({ params }: { params: Promise<{ ventur
   if (!PHASES[phaseNumber]) notFound();
   const { supabase, venture, phases, role } = await getStatus(ventureId);
   if (!role) redirect(`/i/${ventureId}`);
-  const phase = phases.find((p) => p.phase_number === phaseNumber)!;
+  const phase = phases.find((p) => p.phase_number === phaseNumber);
+  if (!phase) notFound();
   if (phase.status !== "published") {
     return <p className="rounded-xl border bg-card p-4">El modo reunión se abre cuando la matriz está publicada.</p>;
   }

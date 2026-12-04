@@ -33,9 +33,10 @@ export async function POST(req: NextRequest) {
     if (ph?.status === "open") {
       const { error } = await supabase.rpc("start_consolidation", { v: ventureId, p: phase });
       if (error) return NextResponse.json({ error: (friendly(error) as { error: string }).error }, { status: 409 });
-    } else if (ph?.status !== "consolidating") {
+    } else if (ph?.status !== "consolidating" && ph?.status !== "published") {
       return NextResponse.json({ error: "La fase no está en etapa de consolidación." }, { status: 409 });
     }
+    // published: re-running refreshes the proposals; rows a person confirmed are never overwritten
     const { data: run, error } = await db.from("ai_runs").insert({
       venture_id: ventureId, phase_number: phase, round: ph!.round, status: "running", mock, created_by: user.id, steps: { labels: STEP_LABELS },
     }).select("id").single();

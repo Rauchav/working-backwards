@@ -207,14 +207,12 @@ const SCORE_OPTIONS = ["1", "2", "3", "4", "5", "N/E"];
 
 export const BLOCK_TYPES: Record<BlockType, BlockSpec> = {
   unclear_points: {
-    label: "Puntos no claros de los documentos",
-    description: "Anota todo lo que no te queda claro, falta o no te convence de los documentos de la idea. Una fila por punto.",
+    label: "Puntos no claros",
+    description: "Anota todo lo que no te queda claro, falta o no te convence de la información compartida sobre la idea. Una fila por punto. Al consolidar, Claude propone en qué fase se resuelve cada punto y el Consolidador lo confirma.",
     kind: "table",
     columns: [
-      { key: "document", label: "Documento y sección", type: "text" },
       { key: "unclear", label: "Qué no queda claro", type: "textarea" },
       { key: "why", label: "Por qué importa para la decisión", type: "textarea" },
-      { key: "phase", label: "Fase en que se resuelve", type: "select", options: ["1", "2", "3", "4", "5"] },
     ],
     minRows: 1,
     maxRows: 30,

@@ -6,6 +6,8 @@ import { getStatus } from "@/lib/venture";
 import { loadPhaseData } from "@/lib/phase-data";
 import { PHASES, type Tag } from "@/method/blueprint";
 import { Matrix, type MatrixRow } from "./matrix";
+import { BlockSummaries } from "@/components/block-summaries";
+import type { BlockSummary } from "@/lib/consolidate";
 
 export default async function MatrixPage({ params, searchParams }: { params: Promise<{ ventureId: string; n: string }>; searchParams: Promise<{ ronda?: string }> }) {
   const { ventureId, n } = await params;
@@ -14,7 +16,8 @@ export default async function MatrixPage({ params, searchParams }: { params: Pro
   const s = await getStatus(ventureId);
   const { supabase, user, venture, phases, role } = s;
   if (!role) redirect(`/i/${ventureId}`);
-  const phase = phases.find((p) => p.phase_number === phaseNumber)!;
+  const phase = phases.find((p) => p.phase_number === phaseNumber);
+  if (!phase) notFound();
   const canSee = phase.published_round > 0 || (phase.status === "consolidating" && role === "consolidator");
   if (!canSee) {
     return (
@@ -34,7 +37,7 @@ export default async function MatrixPage({ params, searchParams }: { params: Pro
     supabase.from("content_gate_items").select("id, text").eq("version_id", venture.content_version_id!).eq("phase_number", phaseNumber).order("position"),
     supabase.from("gate_votes").select("gate_item_id, user_id, accepted, comment").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", phase.round),
     supabase.from("tasks").select("id, title, status, due_date, assignee_text, venture_members(full_name)").eq("venture_id", ventureId).eq("phase_number", phaseNumber),
-    supabase.from("consolidated_docs").select("kind, data").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
+    supabase.from("consolidated_docs").select("kind, data, source").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
     supabase.from("venture_members").select("user_id, full_name").eq("venture_id", ventureId).eq("status", "active"),
     round > 1 ? supabase.from("consolidation_rows").select("question_id, agreement, status").eq("venture_id", ventureId).eq("phase_number", phaseNumber).lt("round", round) : Promise.resolve({ data: [] }),
   ]);
@@ -86,6 +89,10 @@ export default async function MatrixPage({ params, searchParams }: { params: Pro
             <div className="mt-2 space-y-1 text-sm">{Object.entries(pr.fields).filter(([, v]) => v).map(([k, v]) => <p key={k} className="whitespace-pre-wrap">{v}</p>)}</div>
           </details>
         ) : null;
+      })()}
+      {(() => {
+        const bs = docs?.find((d) => d.kind === "block_summaries");
+        return bs ? <BlockSummaries items={(bs.data.items ?? []) as BlockSummary[]} source={(bs as { source?: string }).source ?? "auto"} /> : null;
       })()}
       <Matrix
         ventureId={ventureId}

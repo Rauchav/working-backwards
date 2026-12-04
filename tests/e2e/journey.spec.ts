@@ -68,7 +68,7 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   // ── answer wizard: live validations ──
   await owner.getByRole("link", { name: "Responder ahora" }).click();
   await owner.getByRole("button", { name: "Empezar" }).click();
-  await expect(owner.getByRole("heading", { name: "Puntos no claros de los documentos" })).toBeVisible(); // Preparation block first
+  await expect(owner.getByRole("heading", { name: "Puntos no claros" })).toBeVisible(); // Preparation block first
   await owner.getByRole("button", { name: "Siguiente →" }).click();
   await owner.getByLabel("Tu respuesta").fill("El ticket promedio es 25");
   await owner.getByRole("button", { name: /\[C\] Comprobado/ }).click();

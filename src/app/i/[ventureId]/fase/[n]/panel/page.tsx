@@ -5,7 +5,8 @@ import { VentureWhatNow } from "@/components/venture-what-now";
 import { buttonVariants } from "@/components/ui/button";
 import { fmtDate, getStatus } from "@/lib/venture";
 import { PHASES } from "@/method/blueprint";
-import { REVIEW_CHECKLIST } from "@/lib/consolidate";
+import { REVIEW_CHECKLIST, type BlockSummary } from "@/lib/consolidate";
+import { BlockSummaries } from "@/components/block-summaries";
 import { cn } from "@/lib/utils";
 import { closePhase, consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
 import { AiConsolidate } from "./ai-consolidate";
@@ -20,7 +21,8 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
   const s = await getStatus(ventureId);
   const { supabase, venture, phases, role, tz } = s;
   if (role !== "consolidator") redirect(`/i/${ventureId}/fase/${phaseNumber}/matriz`);
-  const phase = phases.find((p) => p.phase_number === phaseNumber)!;
+  const phase = phases.find((p) => p.phase_number === phaseNumber);
+  if (!phase) notFound();
   const round = phase.round;
 
   const [{ data: progressRaw }, { data: rows }, { data: docs }, { data: members }, { data: gates }, { data: votes }, { data: run }, { count: phaseQuestions }] = await Promise.all([
@@ -59,7 +61,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
         <p className="text-sm text-muted-foreground">Estado: <strong>{STATUS[phase.status]}</strong> · Entrega: {fmtDate(phase.due_at, tz)} · Reunión: {fmtDate(phase.meeting_at, tz)}</p>
       </div>
 
-      {venture.is_test && <TestTools ventureId={ventureId} phase={phaseNumber} status={phase.status} />}
+      {venture.is_test && <TestTools ventureId={ventureId} phase={phaseNumber} status={phase.status} aiMock={venture.ai_mock} aiAvailable={!!process.env.ANTHROPIC_API_KEY && process.env.AI_MOCK !== "1"} />}
 
       {/* 1. deliveries */}
       <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="deliv">
@@ -90,12 +92,13 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
         {phase.status === "open" && !canConsolidate && (
           <p className="text-sm">Podrás consolidar cuando todos envíen o venza la fecha límite ({fmtDate(phase.due_at, tz)}). Si cierras sin la entrega de alguien, quedará constancia.</p>
         )}
-        {(canConsolidate || phase.status === "consolidating") && (
+        {(canConsolidate || phase.status === "consolidating" || phase.status === "published") && (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <AiConsolidate ventureId={ventureId} phase={phaseNumber} lastRun={run ?? null} disabled={!canConsolidate && phase.status !== "consolidating"} />
-            <ActionButton action={consolidateManual.bind(null, ventureId, phaseNumber)} label={phase.status === "consolidating" ? "Recalcular sin IA" : "Consolidar sin IA"} variant="outline" size="lg" />
+            <AiConsolidate ventureId={ventureId} phase={phaseNumber} lastRun={run ?? null} disabled={!canConsolidate && phase.status === "open"} />
+            <ActionButton action={consolidateManual.bind(null, ventureId, phaseNumber)} label={phase.status === "open" ? "Consolidar sin IA" : "Recalcular sin IA"} variant="outline" size="lg" />
           </div>
         )}
+        {phase.status === "published" && <p className="text-xs text-muted-foreground">La matriz ya está publicada: volver a consolidar actualiza las propuestas que ven todos; lo que confirmaste no se pisa.</p>}
         {blocksOnly && (phase.status === "open" || phase.status === "consolidating") && (
           <p className="rounded-lg bg-muted p-3 text-sm font-semibold">Esta fase solo tiene bloques, no hay preguntas que consolidar. Revisa las respuestas de cada socio y publica.</p>
         )}
@@ -126,8 +129,6 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             coherence={(doc("coherence")?.data.items ?? []) as { press_release_quote: string; answer_quote: string; who: string; note: string }[]}
           />
 
-          <ProposedTasks ventureId={ventureId} phase={phaseNumber} members={(members ?? []).map((m) => ({ id: m.id, name: m.full_name ?? "" }))}
-            items={(doc("proposed_tasks")?.data.items ?? []) as { question_id: string; title: string; detail: string; suggested_owner?: string }[]} source={doc("proposed_tasks")?.source ?? "auto"} />
 
           <section className="space-y-2 rounded-xl border bg-card p-4" aria-labelledby="ag">
             <h2 id="ag" className="text-lg font-black text-navy">Agenda propuesta</h2>
@@ -139,6 +140,16 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <p className="text-sm">Preparación de la puerta: <strong>{READY[(doc("gate_readiness")?.data.status as string) ?? ""] ?? "—"}</strong></p>
           </section>
         </>
+      )}
+
+      {(phase.status === "consolidating" || phase.status === "published") && doc("block_summaries") && (
+        <BlockSummaries items={(doc("block_summaries")?.data.items ?? []) as BlockSummary[]} source={doc("block_summaries")?.source ?? "auto"} />
+      )}
+
+      {(phase.status === "consolidating" || phase.status === "published") && ((doc("proposed_tasks")?.data.items ?? []) as unknown[]).length > 0 && (
+        <ProposedTasks ventureId={ventureId} phase={phaseNumber} members={(members ?? []).map((m) => ({ id: m.id, name: m.full_name ?? "" }))}
+          items={(doc("proposed_tasks")?.data.items ?? []) as { question_id: string; title: string; detail: string; suggested_owner?: string }[]} source={doc("proposed_tasks")?.source ?? "auto"}
+          defaultDue={phase.meeting_at?.slice(0, 10)} />
       )}
 
       {phaseNumber === 1 && (phase.status === "consolidating" || phase.status === "published") && (

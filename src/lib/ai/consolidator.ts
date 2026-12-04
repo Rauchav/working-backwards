@@ -5,23 +5,28 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asData, structuredCall, SYSTEM_RULES } from "./claude";
 import { computeDeterministic, loadPhaseData, writeProposals, type PhaseData } from "@/lib/phase-data";
-import { gateReadiness, type CRow } from "@/lib/consolidate";
-import { PHASES, type ConsolidationState } from "@/method/blueprint";
+import { blockTasks, gateReadiness, proposeTasks, type BlockSummary, type CRow } from "@/lib/consolidate";
+import { PHASES, type BlockType, type ConsolidationState } from "@/method/blueprint";
+import { blockLines } from "@/lib/block-text";
+import type { BlockData } from "@/lib/validation";
 import { notify } from "@/lib/notify";
 
 export const STEP_LABELS = [
   "Chequeo determinista",
   "Auditoría de etiquetas y comparación entre participantes",
   "Coherencia comunicado ↔ respuestas",
+  "Resumen de bloques (dudas → fase y tareas)",
   "Tareas, agenda por impacto y preparación de la puerta",
   "Guardar la propuesta",
 ];
+const DONE = STEP_LABELS.length;
 const BATCH = 6;
 
 type State = {
   det?: ReturnType<typeof computeDeterministic>;
   batchesDone?: number;
   coherence?: { press_release_quote: string; answer_quote: string; who: string; note: string }[];
+  blocks?: BlockSummary[];
   extra?: { tasks?: { question_id: string; title: string; detail: string }[]; agendaOrder?: string[]; gate?: { item: string; status: string; reason: string }[] };
   errors?: string[];
 };
@@ -47,6 +52,20 @@ const WrapSchema = z.object({
   tasks: z.array(z.object({ question_id: z.string(), title: z.string(), detail: z.string() })),
   agenda_order: z.array(z.string()),
   gate: z.array(z.object({ item: z.string(), status: z.enum(["listo", "casi", "falta"]), reason: z.string() })),
+});
+
+const QuotedText = z.object({ text: z.string(), quote: z.string() });
+const BlocksSchema = z.object({
+  blocks: z.array(z.object({
+    block_id: z.string(),
+    summary: z.string(),
+    coincidences: z.array(QuotedText),
+    differences: z.array(QuotedText),
+    points: z.array(z.object({
+      text: z.string(), why: z.string(), participants: z.array(z.string()), quote: z.string(),
+      phase: z.number().int(), task_title: z.string(), task_detail: z.string(),
+    })),
+  })),
 });
 
 export type StepOutcome = { done: boolean; step: number; inTok: number; outTok: number; cost: number; error?: string };
@@ -94,7 +113,20 @@ export async function runNextStep(db: SupabaseClient, run: { id: string; venture
     }
     step = 3;
   } else if (step === 3) {
-    if (!run.mock) {
+    const det = state.det!;
+    state.blocks = det.blockSummaries;
+    const withAnswers = det.blockSummaries.filter((b) => b.responded.length);
+    if (withAnswers.length && run.mock) {
+      state.blocks = det.blockSummaries.map((b) => ({ ...b, summary: `[simulado] ${b.summary}` }));
+    } else if (withAnswers.length) {
+      const r = await aiBlockSummaries(phase, data, det.blockSummaries);
+      add(r);
+      if (r.ok) state.blocks = r.blocks;
+      else fail(`resumen de bloques: ${r.error}`);
+    }
+    step = 4;
+  } else if (step === 4) {
+    if (!run.mock && data.questions.length) {
       const gates = await db.from("content_gate_items").select("text").eq("version_id", data.versionId).eq("phase_number", phase).order("position");
       const r = await structuredCall({ system: SYSTEM_RULES, user: wrapPrompt(phase, data, state, (gates.data ?? []).map((g) => g.text)), schema: WrapSchema });
       add(r);
@@ -107,15 +139,17 @@ export async function runNextStep(db: SupabaseClient, run: { id: string; venture
         };
       } else fail(`tareas y agenda: ${r.error}`);
     }
-    step = 4;
-  } else if (step === 4) {
+    step = 5;
+  } else if (step === 5) {
     const det = state.det!;
     const order = state.extra?.agendaOrder;
     const agenda = order?.length
       ? det.agenda.map((a) => a.key === "diferencias" ? { ...a, items: [...a.items].sort((x, y) => idx(order, x.question_id) - idx(order, y.question_id)) } : a)
       : det.agenda;
+    const blocks = state.blocks ?? det.blockSummaries;
+    const questionTasks = state.extra?.tasks?.length ? state.extra.tasks : proposeTasks(data.questions, det.rows, data.answers);
     await writeProposals(db, v, phase, round, "claude", {
-      ...det, agenda, tasks: state.extra?.tasks?.length ? state.extra.tasks : det.tasks,
+      ...det, agenda, blockSummaries: blocks, tasks: [...questionTasks, ...blockTasks(blocks)],
       readiness: gateReadiness(det.rows), coherence: state.coherence ?? [],
     });
     if (state.extra?.gate) {
@@ -123,17 +157,17 @@ export async function runNextStep(db: SupabaseClient, run: { id: string; venture
         .eq("venture_id", v).eq("phase_number", phase).eq("round", round).eq("kind", "gate_readiness");
     }
     await notify.toRole(v, "consolidator", "consolidation_ready", { phase }, `/fase/${phase}/panel`);
-    step = 5;
+    step = DONE;
   }
 
   const prev = await currentTokens(db, run.id);
   await db.from("ai_runs").update({
-    step, status: step >= 5 ? "done" : "running",
+    step, status: step >= DONE ? "done" : "running",
     steps: { state, labels: STEP_LABELS }, error: state.errors?.join(" · ") ?? null,
     input_tokens: prev.in + usage.inTok, output_tokens: prev.out + usage.outTok,
     cost_usd: prev.cost + usage.cost, updated_at: new Date().toISOString(),
   }).eq("id", run.id);
-  return { done: step >= 5, step, ...usage, error: state.errors?.at(-1) };
+  return { done: step >= DONE, step, ...usage, error: state.errors?.at(-1) };
 }
 
 const idx = (arr: string[], id: string) => { const i = arr.indexOf(id); return i < 0 ? 999 : i; };
@@ -248,4 +282,61 @@ ${rows}
 
 Casillas de la puerta:
 ${gates.map((g) => `- ${g}`).join("\n") || "(sin puerta en esta fase)"}`;
+}
+
+/** One Claude call that consolidates the phase's blocks; output merged onto the deterministic summaries (quotes verified). */
+export async function aiBlockSummaries(phase: number, data: PhaseData, base: BlockSummary[]) {
+  const withAnswers = base.filter((b) => b.responded.length);
+  const r = await structuredCall({ system: SYSTEM_RULES, user: blocksPrompt(phase, data, withAnswers), schema: BlocksSchema, maxTokens: 12000 });
+  return r.ok ? { ...r, blocks: mergeBlocks(base, data, r.data) } : { ...r, blocks: base };
+}
+
+function blocksPrompt(phase: number, data: PhaseData, blocks: BlockSummary[]) {
+  const name = (uid: string) => data.people.find((p) => p.user_id === uid)?.name ?? "Participante";
+  const phases = PHASES.filter((p) => p.number >= 1).map((p) => `Fase ${p.number} (${p.title}): ${p.objective}`).join("\n");
+  const body = blocks.map((b) => {
+    const def = data.blocks.find((x) => x.id === b.block_id)!;
+    const resp = data.blockResponses.filter((r) => r.block_id === b.block_id)
+      .map((r) => asData("respuesta", `participante="${name(r.user_id)}"\n${blockLines(def.block_type as BlockType, def.config, r.data as BlockData).join("\n")}`)).join("\n");
+    return `<bloque id="${b.block_id}" tipo="${b.block_type}" titulo="${b.title}">\n${resp}\n</bloque>`;
+  }).join("\n\n");
+  return `Consolida las respuestas de los participantes en cada bloque de "${PHASES[phase].title}".
+Para cada bloque devuelve:
+- summary: 2 a 4 frases neutrales con lo esencial de lo que respondió el equipo.
+- coincidences y differences: cada una con una cita textual exacta ("quote") de alguna respuesta.
+- points: SOLO para bloques de tipo "unclear_points" (en los demás, lista vacía). La lista ÚNICA de dudas del equipo: une las que dicen lo mismo y lista en "participants" a todos los que la plantearon (nombres exactos). Para cada duda:
+  text (la duda en una frase clara), why (por qué importa, según los participantes), quote (cita exacta de una respuesta),
+  phase (número 1 a 5: la fase del método donde se profundiza, según estos objetivos),
+  task_title (tarea accionable para aclararla antes o durante la primera reunión, p. ej. "Aclarar…", "Consultar…") y task_detail (qué hay que averiguar y con quién).
+
+Fases del método:
+${phases}
+
+${body}`;
+}
+
+function mergeBlocks(base: BlockSummary[], data: PhaseData, out: z.infer<typeof BlocksSchema>): BlockSummary[] {
+  return base.map((b) => {
+    const ai = out.blocks.find((x) => x.block_id === b.block_id);
+    if (!ai) return b;
+    const def = data.blocks.find((x) => x.id === b.block_id)!;
+    const texts = data.blockResponses.filter((r) => r.block_id === b.block_id)
+      .flatMap((r) => blockLines(def.block_type as BlockType, def.config, r.data as BlockData));
+    const names = new Set(b.responded);
+    const keep = (q: { quote: string }) => quoted(q.quote, texts);
+    const points = b.block_type !== "unclear_points" ? [] : ai.points
+      .filter((p) => keep(p) && p.text.trim())
+      .map((p) => ({
+        text: p.text.trim(), why: p.why.trim(), participants: p.participants.filter((n) => names.has(n)),
+        phase: p.phase >= 1 && p.phase <= 5 ? p.phase : null, task_title: p.task_title.trim() || `Aclarar: ${p.text.slice(0, 80)}`, task_detail: p.task_detail.trim(),
+      }));
+    return {
+      ...b,
+      summary: ai.summary.trim() || b.summary,
+      coincidences: ai.coincidences.filter(keep).map((c) => c.text),
+      differences: ai.differences.filter(keep).map((c) => c.text),
+      // if every AI point lacked a verifiable quote, keep the deterministic list
+      points: points.length ? points : b.points,
+    };
+  });
 }

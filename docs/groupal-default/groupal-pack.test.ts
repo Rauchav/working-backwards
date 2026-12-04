@@ -63,7 +63,7 @@ describe.skipIf(!existsSync(FILE))("paquete inicial generado desde el .docx", ()
       expect(x, `${type} en fase ${phase}`).toBeDefined();
       return x!.config as { fields?: { label: string }[]; checklist?: string[]; rows?: unknown[]; columns?: { key: string; label: string }[] };
     };
-    expect(b(0, "unclear_points").columns?.map((x) => x.label)).toEqual(["Documento y sección", "Qué no queda claro", "Por qué importa para la decisión", "Fase en que se resuelve"]);
+    expect(b(0, "unclear_points").columns?.map((x) => x.label)).toEqual(["Qué no queda claro", "Por qué importa para la decisión"]);
     expect(b(1, "press_release").fields).toHaveLength(8);
     expect(b(1, "press_release").checklist).toHaveLength(6);
     b(2, "e2e_flow");

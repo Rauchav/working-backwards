@@ -672,11 +672,6 @@
         "config": {
           "columns": [
             {
-              "key": "document",
-              "label": "Documento y sección",
-              "type": "text"
-            },
-            {
               "key": "unclear",
               "label": "Qué no queda claro",
               "type": "textarea"
@@ -685,18 +680,6 @@
               "key": "why",
               "label": "Por qué importa para la decisión",
               "type": "textarea"
-            },
-            {
-              "key": "phase",
-              "label": "Fase en que se resuelve",
-              "type": "select",
-              "options": [
-                "1",
-                "2",
-                "3",
-                "4",
-                "5"
-              ]
             }
           ],
           "minRows": 1,
