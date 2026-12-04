@@ -167,15 +167,19 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   await expect(owner.getByRole("heading", { name: /Fase 1/ })).toBeVisible();
 
   // ── reset from the portal ──
-  await owner.goto("/zona-de-pruebas");
-  await owner.getByRole("button", { name: "Eliminar ideas de prueba" }).click();
-  await owner.getByRole("textbox").last().fill("ELIMINAR PRUEBAS");
-  await owner.getByRole("button", { name: "Eliminar ideas de prueba" }).click();
-  await expect(owner.getByText(/No hay ideas de prueba/)).toBeVisible({ timeout: 60_000 });
-  const { count } = await admin().from("ventures").select("*", { count: "exact", head: true }).eq("id", ventureId);
-  expect(count).toBe(0);
-  const { data: users } = await admin().auth.admin.listUsers({ perPage: 1000 });
-  expect(users.users.some((u) => u.email === FACI || u.email === SOCIO)).toBe(false);
-  expect(users.users.some((u) => u.email === OWNER)).toBe(true);
-  ventureId = "";
+  // "Eliminar ideas de prueba" deletes EVERY test idea in the database, including the owner's manual tests.
+  // Only run it against a disposable database (E2E_ALLOW_GLOBAL_RESET=1); otherwise afterAll deletes just this idea.
+  if (process.env.E2E_ALLOW_GLOBAL_RESET === "1") {
+    await owner.goto("/zona-de-pruebas");
+    await owner.getByRole("button", { name: "Eliminar ideas de prueba" }).click();
+    await owner.getByRole("textbox").last().fill("ELIMINAR PRUEBAS");
+    await owner.getByRole("button", { name: "Eliminar ideas de prueba" }).click();
+    await expect(owner.getByText(/No hay ideas de prueba/)).toBeVisible({ timeout: 60_000 });
+    const { count } = await admin().from("ventures").select("*", { count: "exact", head: true }).eq("id", ventureId);
+    expect(count).toBe(0);
+    const { data: users } = await admin().auth.admin.listUsers({ perPage: 1000 });
+    expect(users.users.some((u) => u.email === FACI || u.email === SOCIO)).toBe(false);
+    expect(users.users.some((u) => u.email === OWNER)).toBe(true);
+    ventureId = "";
+  }
 });

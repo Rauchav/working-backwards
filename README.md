@@ -82,9 +82,11 @@ npm run dev                    # http://localhost:3000
 
 ```bash
 npm test             # unitarias (validaciones, estados, puertas, fechas ≥48 h, paquetes, constructor) + RLS en PGlite
-npx playwright test  # E2E contra el Supabase de .env.local con ideas de prueba que se borran solas (usa Chrome instalado)
+npx playwright test  # E2E contra el Supabase de .env.local (usa Chrome instalado)
 npm run lint && npm run build
 ```
+
+Las pruebas E2E crean sus propias ideas y cuentas (`wb-e2e-…@example.com`) y borran **solo esas** al terminar. El paso que prueba “Eliminar ideas de prueba” borra todas las ideas de prueba de la base, así que solo corre con `E2E_ALLOW_GLOBAL_RESET=1`, y únicamente contra una base desechable, nunca contra la que usas para probar a mano.
 
 ## 8. Scripts
 
