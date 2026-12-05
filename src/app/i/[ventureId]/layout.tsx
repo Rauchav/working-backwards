@@ -10,7 +10,7 @@ export default async function VentureLayout({ children, params }: { children: Re
   const nav = [
     { href: base, label: "Mapa" },
     ...(role && onboarded && cur && cur.status !== "locked" ? [{ href: `${base}/fase/${cur.phase_number}`, label: cur.phase_number === 0 ? "Preparación" : `Fase ${cur.phase_number}` }] : []),
-    ...(role ? [{ href: `${base}/tareas`, label: "Tareas" }] : []),
+    ...(role ? [{ href: `${base}/tareas`, label: "Tareas" }, { href: `${base}/evidencias`, label: "Evidencias" }] : []),
     ...(role === "consolidator" || isOwner ? [{ href: `${base}/equipo`, label: "Equipo" }] : []),
     { href: `${base}/ayuda`, label: "Ayuda" },
   ];

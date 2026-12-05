@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { MethodChips } from "@/components/method-chips";
 import { createTask, updateTask } from "../fase/[n]/phase-actions";
 
 export type TaskItem = {
   id: string; title: string; detail: string; status: "todo" | "doing" | "done" | "verified"; phase: number | null; due: string | null;
-  assigneeId: string | null; who: string; evidenceUrl: string | null; evidenceFile: string | null; source: string; mine: boolean;
+  assigneeId: string | null; who: string; evidenceUrl: string | null; evidenceFile: string | null; source: string; mine: boolean; methods: string[];
 };
 const COLS = [
   { key: "todo", label: "Por hacer" }, { key: "doing", label: "En curso" }, { key: "done", label: "Hecha" }, { key: "verified", label: "Verificada" },
@@ -63,6 +64,7 @@ function TaskCard({ ventureId, t, canManage, late }: { ventureId: string; t: Tas
     <article className={cn("space-y-2 rounded-lg border bg-card p-3 text-sm", late && "border-red")}>
       <p className="font-bold">{t.title}</p>
       {t.detail && <p className="text-xs text-muted-foreground">{t.detail}</p>}
+      <MethodChips methods={t.methods} />
       <p className="text-xs"><strong>{t.who}</strong> · {t.due ?? "sin fecha"}{late && <span className="font-bold text-red"> · ⚠ vencida</span>}{t.phase !== null && ` · ${t.phase === 0 ? "Prep." : `F${t.phase}`}`}</p>
       {(t.evidenceUrl || t.evidenceFile) && (
         <p className="text-xs">Evidencia: {t.evidenceUrl && <a className="font-bold text-blue underline" href={t.evidenceUrl} target="_blank" rel="noreferrer">enlace</a>} {t.evidenceFile && <a className="font-bold text-blue underline" href={t.evidenceFile} target="_blank" rel="noreferrer">archivo</a>}</p>

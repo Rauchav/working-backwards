@@ -1,4 +1,5 @@
 import type { BlockSummary } from "@/lib/consolidate";
+import { MethodChips } from "@/components/method-chips";
 
 /** Consolidated view of the phase's blocks (proposal by Claude or the automatic calculation). */
 export function BlockSummaries({ items, source }: { items: BlockSummary[]; source: string }) {
@@ -20,12 +21,13 @@ export function BlockSummaries({ items, source }: { items: BlockSummary[]; sourc
             <div className="overflow-x-auto">
               <p className="font-bold">Lista única de puntos ({b.points.length})</p>
               <table className="mt-1 w-full text-left">
-                <thead><tr className="border-b"><th className="p-1">Punto</th><th className="p-1">Por qué importa</th><th className="p-1">Quién lo planteó</th><th className="p-1">Fase propuesta</th></tr></thead>
+                <thead><tr className="border-b"><th className="p-1">Punto</th><th className="p-1">Por qué importa</th><th className="p-1">Quién lo planteó</th><th className="p-1">Fase propuesta</th><th className="p-1">Medio sugerido</th></tr></thead>
                 <tbody>
                   {b.points.map((p, i) => (
                     <tr key={i} className="border-b align-top">
                       <td className="p-1">{p.text}</td><td className="p-1">{p.why || "—"}</td>
                       <td className="p-1">{p.participants.join(", ") || "—"}</td><td className="p-1 font-bold">{p.phase ? `Fase ${p.phase}` : "Por definir"}</td>
+                      <td className="p-1">{p.methods?.length ? <MethodChips methods={p.methods} /> : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

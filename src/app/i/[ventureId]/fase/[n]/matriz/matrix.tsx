@@ -1,5 +1,6 @@
 "use client";
 
+import { MethodChips } from "@/components/method-chips";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -14,7 +15,7 @@ import { toggleStar, vote } from "../phase-actions";
 
 export type MatrixRow = {
   id: string; prompt: string; section: string; status: ConsolidationState; difference_kind: string | null; agreement: string | null;
-  candidate: string | null; confirmed: boolean; answers: { name: string; body: string; tag: Tag | null; evidence: string; pending: string }[];
+  candidate: string | null; confirmed: boolean; answers: { name: string; body: string; tag: Tag | null; evidence: string; pending: string; methods: string[] }[];
   stars: number; myStar: boolean;
 };
 
@@ -166,6 +167,7 @@ function MatrixCard({ row, n, ventureId, phase, round, canStar }: { row: MatrixR
             <p className="mt-1 whitespace-pre-wrap">{a.body || <em>(sin respuesta)</em>}</p>
             {a.evidence && <p className="mt-1 text-xs"><strong>Fuente:</strong> {a.evidence}</p>}
             {a.pending && <p className="text-xs"><strong>Pendiente:</strong> {a.pending}</p>}
+            <MethodChips methods={a.methods} />
           </div>
         ))}
       </div>

@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { asData, structuredCall, SYSTEM_RULES } from "./claude";
 import { computeDeterministic, loadPhaseData, writeProposals, type PhaseData } from "@/lib/phase-data";
 import { blockTasks, gateReadiness, proposeTasks, type BlockSummary, type CRow } from "@/lib/consolidate";
-import { PHASES, type BlockType, type ConsolidationState } from "@/method/blueprint";
+import { METHOD_KEYS, METHODS, PHASES, onlyMethods, type BlockType, type ConsolidationState, type Method } from "@/method/blueprint";
 import { blockLines } from "@/lib/block-text";
 import type { BlockData } from "@/lib/validation";
 import { notify } from "@/lib/notify";
@@ -27,7 +27,7 @@ type State = {
   batchesDone?: number;
   coherence?: { press_release_quote: string; answer_quote: string; who: string; note: string }[];
   blocks?: BlockSummary[];
-  extra?: { tasks?: { question_id: string; title: string; detail: string }[]; agendaOrder?: string[]; gate?: { item: string; status: string; reason: string }[] };
+  extra?: { tasks?: { question_id: string; title: string; detail: string; methods: Method[] }[]; agendaOrder?: string[]; gate?: { item: string; status: string; reason: string }[] };
   errors?: string[];
 };
 
@@ -48,8 +48,10 @@ const CompareSchema = z.object({
 const CoherenceSchema = z.object({
   contradictions: z.array(z.object({ press_release_quote: z.string(), participant: z.string(), answer_quote: z.string(), note: z.string() })),
 });
+const MethodsSchema = z.array(z.enum(METHOD_KEYS));
+const METHOD_GUIDE = METHOD_KEYS.map((k) => `${k} = ${METHODS[k].label} (${METHODS[k].help})`).join("; ");
 const WrapSchema = z.object({
-  tasks: z.array(z.object({ question_id: z.string(), title: z.string(), detail: z.string() })),
+  tasks: z.array(z.object({ question_id: z.string(), title: z.string(), detail: z.string(), methods: MethodsSchema })),
   agenda_order: z.array(z.string()),
   gate: z.array(z.object({ item: z.string(), status: z.enum(["listo", "casi", "falta"]), reason: z.string() })),
 });
@@ -63,7 +65,7 @@ const BlocksSchema = z.object({
     differences: z.array(QuotedText),
     points: z.array(z.object({
       text: z.string(), why: z.string(), participants: z.array(z.string()), quote: z.string(),
-      phase: z.number().int(), task_title: z.string(), task_detail: z.string(),
+      phase: z.number().int(), task_title: z.string(), task_detail: z.string(), methods: MethodsSchema,
     })),
   })),
 });
@@ -133,7 +135,7 @@ export async function runNextStep(db: SupabaseClient, run: { id: string; venture
       if (r.ok) {
         const ids = new Set(data.questions.map((q) => q.id));
         state.extra = {
-          tasks: r.data.tasks.filter((t) => ids.has(t.question_id)),
+          tasks: r.data.tasks.filter((t) => ids.has(t.question_id)).map((t) => ({ ...t, methods: onlyMethods(t.methods) })),
           agendaOrder: r.data.agenda_order.filter((id) => ids.has(id)),
           gate: r.data.gate,
         };
@@ -182,7 +184,7 @@ function answersBlock(data: PhaseData, qids: string[]) {
     const rows = data.people.map((p) => {
       const a = data.answers.find((x) => x.question_id === q.id && x.user_id === p.user_id);
       return a
-        ? `  ${asData("respuesta", `participante="${p.name}" etiqueta=[${a.tag ?? "?"}] texto="${a.body}" fuente="${a.evidence}" dato_pendiente="${a.pending_data}"`)}`
+        ? `  ${asData("respuesta", `participante="${p.name}" etiqueta=[${a.tag ?? "?"}] texto="${a.body}" fuente="${a.evidence}" dato_pendiente="${a.pending_data}" medios_sugeridos="${(a.methods ?? []).join(",")}"`)}`
         : `  <respuesta>participante="${p.name}" (sin respuesta)</respuesta>`;
     });
     return `<pregunta id="${q.id}" seccion="${q.section}">${q.prompt}\n${rows.join("\n")}\n</pregunta>`;
@@ -269,11 +271,15 @@ function mockCoherence(data: PhaseData) {
 function wrapPrompt(phase: number, data: PhaseData, state: State, gates: string[]) {
   const rows = state.det!.rows.map((r) => {
     const q = data.questions.find((x) => x.id === r.question_id)!;
-    const pend = data.answers.filter((a) => a.question_id === r.question_id && a.pending_data).map((a) => a.pending_data);
-    return `- id=${r.question_id} estado=${r.status} tipo=${r.difference_kind ?? "-"} pregunta="${q.prompt}" datos_pendientes=${JSON.stringify(pend)}`;
+    const mine = data.answers.filter((a) => a.question_id === r.question_id);
+    const pend = mine.filter((a) => a.pending_data).map((a) => a.pending_data);
+    const meds = mine.flatMap((a) => a.methods ?? []);
+    return `- id=${r.question_id} estado=${r.status} tipo=${r.difference_kind ?? "-"} pregunta="${q.prompt}" datos_pendientes=${JSON.stringify(pend)} medios_sugeridos=${JSON.stringify(meds)}`;
   }).join("\n");
   return `${PHASES[phase].title}: ${data.questions.length} preguntas consolidadas.
 1) tasks: una tarea por cada pregunta "nadie_sabe" o diferencia de tipo "dato": título accionable ("Averiguar…", "Consultar…") y detalle con los datos pendientes. SIN responsable: lo asigna el equipo.
+   methods: el o los medios para obtener la evidencia, de esta lista cerrada: ${METHOD_GUIDE}.
+   Parte de los medios_sugeridos por los participantes (los más repetidos primero); agrega otro solo si es claramente mejor para ese dato, y explica en el detalle qué preguntar o buscar con cada medio.
 2) agenda_order: ids de las preguntas "difieren" ordenadas por impacto en la idea (más importante primero).
 3) gate: para cada casilla de la puerta, "listo" / "casi" / "falta" con una razón breve basada en los estados.
 
@@ -307,7 +313,8 @@ Para cada bloque devuelve:
 - points: SOLO para bloques de tipo "unclear_points" (en los demás, lista vacía). La lista ÚNICA de dudas del equipo: une las que dicen lo mismo y lista en "participants" a todos los que la plantearon (nombres exactos). Para cada duda:
   text (la duda en una frase clara), why (por qué importa, según los participantes), quote (cita exacta de una respuesta),
   phase (número 1 a 5: la fase del método donde se profundiza, según estos objetivos),
-  task_title (tarea accionable para aclararla antes o durante la primera reunión, p. ej. "Aclarar…", "Consultar…") y task_detail (qué hay que averiguar y con quién).
+  task_title (tarea accionable para aclararla antes o durante la primera reunión, p. ej. "Aclarar…", "Consultar…"), task_detail (qué hay que averiguar y con quién)
+  y methods (uno o más medios para obtener la respuesta, de esta lista cerrada: ${METHOD_GUIDE}).
 
 Fases del método:
 ${phases}
@@ -328,7 +335,7 @@ function mergeBlocks(base: BlockSummary[], data: PhaseData, out: z.infer<typeof 
       .filter((p) => keep(p) && p.text.trim())
       .map((p) => ({
         text: p.text.trim(), why: p.why.trim(), participants: p.participants.filter((n) => names.has(n)),
-        phase: p.phase >= 1 && p.phase <= 5 ? p.phase : null, task_title: p.task_title.trim() || `Aclarar: ${p.text.slice(0, 80)}`, task_detail: p.task_detail.trim(),
+        phase: p.phase >= 1 && p.phase <= 5 ? p.phase : null, task_title: p.task_title.trim() || `Aclarar: ${p.text.slice(0, 80)}`, task_detail: p.task_detail.trim(), methods: onlyMethods(p.methods),
       }));
     return {
       ...b,

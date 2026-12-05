@@ -4,13 +4,14 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "@/lib/action-result";
 import { validateAnswer, validateBlock, type BlockData } from "@/lib/validation";
-import type { BlockType, Tag } from "@/method/blueprint";
+import { METHOD_KEYS, type BlockType, type Tag } from "@/method/blueprint";
 
 const AnswerSchema = z.object({
   body: z.string().max(10000),
   tag: z.enum(["C", "H", "D", "P"]).nullable(),
   evidence: z.string().max(4000),
   pending_data: z.string().max(4000),
+  methods: z.array(z.enum(METHOD_KEYS)).max(METHOD_KEYS.length).default([]),
 });
 
 export async function saveAnswer(ventureId: string, phase: number, round: number, questionId: string, input: unknown): Promise<ActionResult> {
@@ -45,7 +46,7 @@ export async function submitPhase(ventureId: string, phase: number): Promise<Act
   if (!user) return { ok: false, error: "Sesión vencida." };
   const { data: ph } = await supabase.from("venture_phases").select("round").eq("venture_id", ventureId).eq("phase_number", phase).single();
   const [{ data: answers }, { data: blocks }, { data: responses }] = await Promise.all([
-    supabase.from("answers").select("body, tag, evidence, pending_data").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", ph!.round).eq("user_id", user.id),
+    supabase.from("answers").select("body, tag, evidence, pending_data, methods").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", ph!.round).eq("user_id", user.id),
     ph!.round === 1
       ? supabase.from("content_blocks").select("id, block_type, version_id, config").eq("venture_id", ventureId).eq("phase_number", phase)
       : Promise.resolve({ data: [] as { id: string; block_type: string; version_id: string; config: Record<string, unknown> }[] }),

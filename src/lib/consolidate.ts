@@ -1,9 +1,9 @@
 // Deterministic consolidation (step 1 of the consolidator agent, and the whole job when AI is off).
-import { PHASES, type ConsolidationState, type Tag } from "@/method/blueprint";
+import { PHASES, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
 import { validateAnswer } from "@/lib/validation";
 
 export type CQuestion = { id: string; prompt: string; section: string };
-export type CAnswer = { question_id: string; user_id: string; body: string; tag: Tag | null; evidence: string; pending_data: string };
+export type CAnswer = { question_id: string; user_id: string; body: string; tag: Tag | null; evidence: string; pending_data: string; methods?: Method[] };
 export type CPerson = { user_id: string; name: string };
 
 export type CRow = {
@@ -67,16 +67,27 @@ export function buildAgenda(phase: number, questions: CQuestion[], rows: CRow[])
   }));
 }
 
-export type ProposedTask = { question_id: string; title: string; detail: string };
+export type ProposedTask = { question_id: string; title: string; detail: string; methods: Method[] };
 
 export function proposeTasks(questions: CQuestion[], rows: CRow[], answers: CAnswer[]): ProposedTask[] {
   return rows
     .filter((r) => r.status === "nadie_sabe" || (r.status === "difieren" && r.difference_kind === "dato"))
     .map((r) => {
       const q = questions.find((x) => x.id === r.question_id)!;
-      const pend = [...new Set(answers.filter((a) => a.question_id === r.question_id && a.pending_data.trim()).map((a) => a.pending_data.trim()))];
-      return { question_id: r.question_id, title: `Averiguar: ${short(q.prompt, 90)}`, detail: pend.length ? `Datos pendientes: ${pend.join(" · ")}` : "" };
+      const mine = answers.filter((a) => a.question_id === r.question_id);
+      const pend = [...new Set(mine.filter((a) => a.pending_data.trim()).map((a) => a.pending_data.trim()))];
+      return {
+        question_id: r.question_id, title: `Averiguar: ${short(q.prompt, 90)}`, detail: pend.length ? `Datos pendientes: ${pend.join(" · ")}` : "",
+        methods: methodsByVotes(mine.map((a) => a.methods ?? [])),
+      };
     });
+}
+
+/** Methods suggested by the participants, most voted first. */
+export function methodsByVotes(lists: Method[][]): Method[] {
+  const count = new Map<Method, number>();
+  for (const m of lists.flatMap((l) => onlyMethods(l))) count.set(m, (count.get(m) ?? 0) + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m);
 }
 
 export function gateReadiness(rows: CRow[]): "listo" | "casi" | "falta" {
@@ -96,7 +107,7 @@ export const REVIEW_CHECKLIST = [
 // ───────── blocks (phases may be only blocks, e.g. the Preparation's table of unclear points) ─────────
 export type CBlock = { id: string; block_type: string; title: string; config: Record<string, unknown> };
 export type CBlockResponse = { block_id: string; user_id: string; data: Record<string, unknown> };
-export type BlockPoint = { text: string; why: string; participants: string[]; phase: number | null; task_title: string; task_detail: string };
+export type BlockPoint = { text: string; why: string; participants: string[]; phase: number | null; task_title: string; task_detail: string; methods: Method[] };
 export type BlockSummary = {
   block_id: string; title: string; block_type: string; responded: string[];
   summary: string; coincidences: string[]; differences: string[]; points: BlockPoint[];
@@ -116,7 +127,7 @@ export function summarizeBlocks(blocks: CBlock[], responses: CBlockResponse[], p
         return {
           text, why: String(row.why ?? "").trim(), participants: [name(r.user_id)],
           phase: phase >= 1 && phase <= 5 ? phase : null,
-          task_title: `Aclarar: ${short(text, 90)}`, task_detail: String(row.why ?? "").trim(),
+          task_title: `Aclarar: ${short(text, 90)}`, task_detail: String(row.why ?? "").trim(), methods: [],
         };
       }),
     );
@@ -132,5 +143,6 @@ export const blockTasks = (summaries: BlockSummary[]): ProposedTask[] =>
   summaries.flatMap((s) => s.points.map((p) => ({
     question_id: "",
     title: p.task_title,
+    methods: p.methods ?? [],
     detail: [p.task_detail, p.phase ? `Se profundiza en la Fase ${p.phase}.` : "", `Anotado por: ${p.participants.join(", ")}.`].filter(Boolean).join(" "),
   })));

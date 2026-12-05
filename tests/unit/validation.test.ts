@@ -23,7 +23,11 @@ describe("validaciones de respuestas", () => {
   it("[H] y [P] exigen dato pendiente", () => {
     expect(a({ tag: "H" }).errors.join()).toMatch(/dato pendiente/);
     expect(a({ tag: "P" }).errors.join()).toMatch(/dato pendiente/);
-    expect(a({ tag: "H", pending_data: "Validar con 10 clientes" }).errors).toEqual([]);
+    expect(a({ tag: "H", pending_data: "Validar con 10 clientes", methods: ["entrevista"] }).errors).toEqual([]);
+  });
+  it("[H] y [P] exigen al menos un medio para obtener el dato; [C] y [D] no", () => {
+    expect(a({ tag: "P", pending_data: "Consultar" }).errors.join()).toMatch(/medio/);
+    expect(a({ tag: "D" }).errors.join()).not.toMatch(/medio/);
   });
   it("advierte cifras sin unidad, moneda o período", () => {
     expect(numbersWithoutUnit("Ticket de 25")).toEqual(["25"]);

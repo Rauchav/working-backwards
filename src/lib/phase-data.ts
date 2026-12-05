@@ -20,7 +20,7 @@ export async function loadPhaseData(db: SupabaseClient, ventureId: string, phase
   const [{ data: qs }, { data: members }, { data: answers }, { data: blocks }, { data: br }] = await Promise.all([
     db.from("content_questions").select("id, prompt, section, position").eq("version_id", v.content_version_id).eq("phase_number", phase).order("position"),
     db.from("venture_members").select("user_id, full_name").eq("venture_id", ventureId).eq("status", "active").not("committed_at", "is", null).order("created_at"),
-    db.from("answers").select("question_id, user_id, body, tag, evidence, pending_data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
+    db.from("answers").select("question_id, user_id, body, tag, evidence, pending_data, methods, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
     db.from("content_blocks").select("id, block_type, title, config").eq("version_id", v.content_version_id).eq("phase_number", phase).order("position"),
     db.from("block_responses").select("block_id, user_id, data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
   ]);

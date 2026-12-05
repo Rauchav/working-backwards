@@ -46,6 +46,12 @@ describe("agenda, tareas y puerta", () => {
     expect(t.map((x) => x.question_id)).toEqual(["q1", "q2"]);
     expect(t[1].detail).toMatch(/Consultar/);
   });
+  it("las tareas llevan los medios sugeridos, el más votado primero", () => {
+    const withM = a2.map((x, i) => ({ ...x, methods: (i === 0 ? ["research_ia"] : ["encuesta", "research_ia"]) as CAnswer["methods"] }));
+    const t = proposeTasks(qs, rows, withM);
+    expect(t[1].methods).toEqual(["research_ia", "encuesta"]);
+    expect(t[0].methods).toEqual([]);
+  });
   it("preparación de la puerta", () => {
     expect(gateReadiness(rows)).toBe("falta");
     expect(gateReadiness([])).toBe("listo");
@@ -67,6 +73,7 @@ describe("bloques: puntos no claros", () => {
     expect(t[0].title).toBe("Aclarar: Cómo se cobra la comisión");
     expect(t[1].detail).toMatch(/Fase 2/);
     expect(t.every((x) => x.question_id === "")).toBe(true);
+    expect(t[0].methods).toEqual([]);
   });
   it("otros bloques: solo resumen, sin puntos", () => {
     const [s] = summarizeBlocks([{ ...blocks[0], block_type: "press_release" }], [], people);

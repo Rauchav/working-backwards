@@ -8,7 +8,7 @@ import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CONSOLIDATION_STATES, DECISIONS, type ConsolidationState, type Tag } from "@/method/blueprint";
+import { CONSOLIDATION_STATES, DECISIONS, METHODS, METHOD_KEYS, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
 import { confirmRow, createTask, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
 import { BlockEditor } from "@/components/block-editor";
 import type { BlockData } from "@/lib/validation";
@@ -143,7 +143,7 @@ function RowEditor({ ventureId, row }: { ventureId: string; row: ReviewRow }) {
 }
 
 export function ProposedTasks({ ventureId, phase, members, items, source, defaultDue }: {
-  ventureId: string; phase: number; members: { id: string; name: string }[]; items: { question_id: string; title: string; detail: string; suggested_owner?: string }[]; source: string; defaultDue?: string;
+  ventureId: string; phase: number; members: { id: string; name: string }[]; items: { question_id: string; title: string; detail: string; suggested_owner?: string; methods?: Method[] }[]; source: string; defaultDue?: string;
 }) {
   return (
     <section className="space-y-2 rounded-xl border bg-card p-4">
@@ -154,16 +154,30 @@ export function ProposedTasks({ ventureId, phase, members, items, source, defaul
   );
 }
 
-function TaskProposal({ ventureId, phase, members, t, defaultDue, source }: { ventureId: string; phase: number; members: { id: string; name: string }[]; t: { question_id: string; title: string; detail: string; suggested_owner?: string }; defaultDue?: string; source: "claude" | "auto" }) {
+function TaskProposal({ ventureId, phase, members, t, defaultDue, source }: { ventureId: string; phase: number; members: { id: string; name: string }[]; t: { question_id: string; title: string; detail: string; suggested_owner?: string; methods?: Method[] }; defaultDue?: string; source: "claude" | "auto" }) {
   const [owner, setOwner] = useState("");
   const [free, setFree] = useState(t.suggested_owner ?? "");
   const [due, setDue] = useState(defaultDue ?? "");
+  const [methods, setMethods] = useState<Method[]>(onlyMethods(t.methods));
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <li className="rounded-lg border p-3 text-sm">
       <p className="font-semibold">{t.title}</p>
       {t.detail && <p className="text-muted-foreground">{t.detail}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Medio para obtener la evidencia">
+        <span className="mr-1 text-xs font-semibold text-muted-foreground">Medio:</span>
+        {METHOD_KEYS.map((m) => {
+          const on = methods.includes(m);
+          return (
+            <button key={m} type="button" aria-pressed={on} title={METHODS[m].help} disabled={!!msg}
+              onClick={() => setMethods(on ? methods.filter((x) => x !== m) : [...methods, m])}
+              className={`rounded-full border px-2 py-0.5 text-xs transition ${on ? "border-blue/50 bg-blue/15 font-semibold text-blue" : "border-border text-muted-foreground hover:text-foreground"}`}>
+              {METHODS[m].label}
+            </button>
+          );
+        })}
+      </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-4">
         <select aria-label="Responsable" className="h-9 rounded border px-1" value={owner} onChange={(e) => setOwner(e.target.value)}>
           <option value="">Responsable…</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -171,7 +185,7 @@ function TaskProposal({ ventureId, phase, members, t, defaultDue, source }: { ve
         <Input aria-label="O responsable externo" placeholder="o texto libre (p. ej. abogado)" value={free} onChange={(e) => setFree(e.target.value)} />
         <Input aria-label="Fecha" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         <Button size="sm" disabled={pending || !!msg} onClick={() => start(async () => {
-          const r = await createTask(ventureId, { phase, title: t.title, detail: t.detail, assignee_member_id: owner || null, assignee_text: owner ? null : free, due_date: due || null, question_id: t.question_id || null, source });
+          const r = await createTask(ventureId, { phase, title: t.title, detail: t.detail, assignee_member_id: owner || null, assignee_text: owner ? null : free, due_date: due || null, question_id: t.question_id || null, source, methods });
           setMsg(r.ok ? "✔ Tarea creada" : `⚠ ${r.error}`);
         })}>{msg ?? "Crear tarea"}</Button>
       </div>

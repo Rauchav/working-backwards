@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { VentureWhatNow } from "@/components/venture-what-now";
 import { buttonVariants } from "@/components/ui/button";
 import { fmtDate, getVentureContext } from "@/lib/venture";
-import { PHASES } from "@/method/blueprint";
+import { PHASES, onlyMethods } from "@/method/blueprint";
 import { Wizard, type WizardAnswer, type WizardBlock, type WizardQuestion } from "./wizard";
 
 export default async function PhasePage({ params }: { params: Promise<{ ventureId: string; n: string }> }) {
@@ -33,7 +33,7 @@ export default async function PhasePage({ params }: { params: Promise<{ ventureI
   const versionId = venture.content_version_id!;
   const [{ data: qs }, { data: mine }, { data: blocks }, { data: myBlocks }, prev] = await Promise.all([
     supabase.from("content_questions").select("id, section, code, prompt, why, good_example, bad_example").eq("version_id", versionId).eq("phase_number", phaseNumber).order("position"),
-    supabase.from("answers").select("question_id, round, body, tag, evidence, pending_data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("user_id", user.id),
+    supabase.from("answers").select("question_id, round, body, tag, evidence, pending_data, methods, submitted_at").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("user_id", user.id),
     phase.round === 1
       ? supabase.from("content_blocks").select("id, block_type, title, instructions, config").eq("version_id", versionId).eq("phase_number", phaseNumber).order("position")
       : Promise.resolve({ data: [] }),
@@ -49,6 +49,7 @@ export default async function PhasePage({ params }: { params: Promise<{ ventureI
     answers[q.id] = {
       body: cur?.body ?? before?.body ?? "", tag: cur?.tag ?? before?.tag ?? null,
       evidence: cur?.evidence ?? before?.evidence ?? "", pending_data: cur?.pending_data ?? before?.pending_data ?? "",
+      methods: onlyMethods(cur?.methods ?? before?.methods),
     };
   }
   const { data: submittedRpc } = await supabase.rpc("has_submitted", { v: ventureId, p: phaseNumber, r: phase.round, u: user.id });

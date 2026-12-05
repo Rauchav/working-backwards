@@ -7,7 +7,7 @@ import { notify } from "@/lib/notify";
 import { computeDeterministic, loadPhaseData, writeProposals } from "@/lib/phase-data";
 import { REVIEW_CHECKLIST } from "@/lib/consolidate";
 import { fmtDate } from "@/lib/venture";
-import { PHASES, type ConsolidationState } from "@/method/blueprint";
+import { PHASES, onlyMethods, type ConsolidationState } from "@/method/blueprint";
 
 async function ctx(ventureId: string) {
   const supabase = await createClient();
@@ -143,14 +143,14 @@ export async function toggleStar(ventureId: string, phase: number, round: number
 
 export async function createTask(ventureId: string, t: {
   phase: number | null; title: string; detail?: string; assignee_member_id?: string | null; assignee_text?: string | null;
-  due_date?: string | null; question_id?: string | null; source?: "human" | "auto" | "claude";
+  due_date?: string | null; question_id?: string | null; source?: "human" | "auto" | "claude"; methods?: string[];
 }): Promise<ActionResult> {
   if (!t.title.trim()) return { ok: false, error: "Escribe el título de la tarea." };
   const { supabase, user } = await ctx(ventureId);
   const { error } = await supabase.from("tasks").insert({
     venture_id: ventureId, phase_number: t.phase, title: t.title.trim(), detail: t.detail ?? "",
     assignee_member_id: t.assignee_member_id || null, assignee_text: t.assignee_text?.trim() || null,
-    due_date: t.due_date || null, question_id: t.question_id ?? null, source: t.source ?? "human",
+    due_date: t.due_date || null, question_id: t.question_id ?? null, source: t.source ?? "human", methods: onlyMethods(t.methods),
     confirmed_by: user.id, created_by: user.id,
   });
   refresh(ventureId);
@@ -158,7 +158,7 @@ export async function createTask(ventureId: string, t: {
 }
 
 export async function updateTask(ventureId: string, id: string, patch: Record<string, unknown>): Promise<ActionResult> {
-  const allowed = ["status", "evidence_url", "evidence_path", "assignee_member_id", "assignee_text", "due_date", "title", "detail"];
+  const allowed = ["status", "evidence_url", "evidence_path", "assignee_member_id", "assignee_text", "due_date", "title", "detail", "methods"];
   const { supabase, user } = await ctx(ventureId);
   const clean: Record<string, unknown> = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (clean.status === "done") {
@@ -166,6 +166,7 @@ export async function updateTask(ventureId: string, id: string, patch: Record<st
     if (!(clean.evidence_url || clean.evidence_path || t?.evidence_url || t?.evidence_path))
       return { ok: false, error: "Para marcarla hecha agrega un enlace o archivo como evidencia." };
   }
+  if ("methods" in clean) clean.methods = onlyMethods(clean.methods);
   if (clean.status === "verified") clean.verified_by = user.id;
   const { data, error } = await supabase.from("tasks").update({ ...clean, updated_at: new Date().toISOString() }).eq("id", id).eq("venture_id", ventureId).select("id");
   if (!error && !data?.length) return { ok: false, error: "No puedes editar esta tarea." };

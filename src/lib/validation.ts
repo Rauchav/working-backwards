@@ -1,7 +1,7 @@
 // Answer & block validations (method rules). Pure: used by the wizard (live), the server (on submit) and the consolidator.
-import { resolveBlock, type BlockType, type Tag } from "@/method/blueprint";
+import { resolveBlock, type BlockType, type Method, type Tag } from "@/method/blueprint";
 
-export type AnswerInput = { body: string; tag: Tag | null; evidence: string; pending_data: string };
+export type AnswerInput = { body: string; tag: Tag | null; evidence: string; pending_data: string; methods?: Method[] | string[] | null };
 export type Check = { errors: string[]; warnings: string[] };
 
 const NO_SOURCE = /^\s*(ninguna?|no|n\/?a|-+|\.+|sin fuente|no tengo|no hay|ning[uú]n[ao]?|nada|x)\s*\.?\s*$/i;
@@ -37,6 +37,8 @@ export function validateAnswer(a: AnswerInput): Check {
   }
   if ((a.tag === "H" || a.tag === "P") && !a.pending_data.trim())
     errors.push(`${a.tag === "H" ? "[H] Hipótesis" : "[P] Pendiente"} exige escribir el dato pendiente (qué hay que averiguar).`);
+  if ((a.tag === "H" || a.tag === "P") && !a.methods?.length)
+    errors.push("Elige al menos un medio para obtener el dato (encuesta, entrevista, research con IA…).");
   const bare = numbersWithoutUnit(a.body);
   if (bare.length) warnings.push(`Cifra sin unidad, moneda o período: ${bare.slice(0, 3).join(", ")}.`);
   return { errors, warnings };

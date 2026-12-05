@@ -49,7 +49,7 @@ export default async function MatrixPage({ params, searchParams }: { params: Pro
       agreement: r?.agreement ?? null, candidate: r?.candidate_agreement ?? null, confirmed: !!r?.confirmed_by,
       answers: data.people.map((p) => {
         const a = data.answers.find((x) => x.question_id === q.id && x.user_id === p.user_id);
-        return { name: p.name, body: a?.body ?? "", tag: (a?.tag ?? null) as Tag | null, evidence: a?.evidence ?? "", pending: a?.pending_data ?? "" };
+        return { name: p.name, body: a?.body ?? "", tag: (a?.tag ?? null) as Tag | null, evidence: a?.evidence ?? "", pending: a?.pending_data ?? "", methods: a?.methods ?? [] };
       }),
       stars: (stars ?? []).filter((x) => x.question_id === q.id).length,
       myStar: !!stars?.some((x) => x.question_id === q.id && x.user_id === user.id),

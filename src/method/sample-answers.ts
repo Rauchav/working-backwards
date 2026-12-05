@@ -1,23 +1,23 @@
 // Varied example answers for test ideas: produce a mix of Coinciden / Difieren / Nadie sabe.
-import { resolveBlock, type BlockType, type Tag } from "./blueprint";
+import { resolveBlock, type BlockType, type Method, type Tag } from "./blueprint";
 import type { BlockData } from "@/lib/validation";
 
 export function sampleAnswer(prompt: string, qIndex: number, person: number) {
   const short = prompt.length > 50 ? prompt.slice(0, 50) + "…" : prompt;
   switch (qIndex % 4) {
     case 0:
-      return { body: "Empezamos con un solo segmento y una sola ciudad durante los primeros 6 meses.", tag: "D" as Tag, evidence: "", pending_data: "" };
+      return { body: "Empezamos con un solo segmento y una sola ciudad durante los primeros 6 meses.", tag: "D" as Tag, evidence: "", pending_data: "", methods: [] as Method[] };
     case 1:
       return {
         body: [`Creo que la respuesta a “${short}” es el segmento de pequeñas empresas.`, `Para “${short}” veo mejor apuntar a profesionales independientes.`, `En “${short}” priorizaría clientes corporativos medianos.`][person % 3],
-        tag: "H" as Tag, evidence: "Intuición del equipo", pending_data: "Validar con 10 entrevistas a clientes",
+        tag: "H" as Tag, evidence: "Intuición del equipo", pending_data: "Validar con 10 entrevistas a clientes", methods: (person % 2 ? ["entrevista"] : ["entrevista", "encuesta"]) as Method[],
       };
     case 2:
-      return { body: "No lo sé todavía.", tag: "P" as Tag, evidence: "", pending_data: "Consultar con un especialista" };
+      return { body: "No lo sé todavía.", tag: "P" as Tag, evidence: "", pending_data: "Consultar con un especialista", methods: (person % 2 ? ["experto"] : ["research_ia"]) as Method[] };
     default:
       return person === 0
-        ? { body: "Según 8 entrevistas registradas, el 75 % paga hoy por una alternativa.", tag: "C" as Tag, evidence: "Notas de entrevistas, carpeta compartida", pending_data: "" }
-        : { body: `Estimo que la mitad de los clientes pagaría 20 USD al mes (participante ${person + 1}).`, tag: "H" as Tag, evidence: "Modelo financiero v1", pending_data: "Confirmar disposición a pagar" };
+        ? { body: "Según 8 entrevistas registradas, el 75 % paga hoy por una alternativa.", tag: "C" as Tag, evidence: "Notas de entrevistas, carpeta compartida", pending_data: "", methods: [] as Method[] }
+        : { body: `Estimo que la mitad de los clientes pagaría 20 USD al mes (participante ${person + 1}).`, tag: "H" as Tag, evidence: "Modelo financiero v1", pending_data: "Confirmar disposición a pagar", methods: ["experimento", "encuesta"] as Method[] };
   }
 }
 

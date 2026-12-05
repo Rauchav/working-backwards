@@ -453,3 +453,19 @@ export function resolveBlock(type: BlockType, config?: Record<string, unknown> |
     rows: rawRows.map((r) => (typeof r === "string" ? { [first]: r } : (r as Record<string, string>))),
   };
 }
+
+// ───────── how to obtain the missing evidence (closed list, so the final report can group by method) ─────────
+export const METHODS = {
+  encuesta: { label: "Encuesta", help: "Preguntas cerradas a muchas personas del segmento." },
+  entrevista: { label: "Entrevista", help: "Conversación 1 a 1 con un cliente, proveedor o actor clave." },
+  focus_group: { label: "Focus group", help: "Sesión guiada con un grupo pequeño del segmento." },
+  research_ia: { label: "Research con IA", help: "Búsqueda y síntesis con IA; verificar las fuentes que cite." },
+  investigacion: { label: "Investigación documental", help: "Estudios, datos oficiales, informes del sector, competencia." },
+  experimento: { label: "Experimento o piloto", help: "Landing, preventa, prueba de precio o piloto pequeño." },
+  experto: { label: "Consulta a experto", help: "Abogado, contador o especialista del sector." },
+  datos_propios: { label: "Datos propios", help: "Ventas, analítica, contabilidad o registros del equipo." },
+} as const;
+export type Method = keyof typeof METHODS;
+export const METHOD_KEYS = Object.keys(METHODS) as [Method, ...Method[]];
+export const onlyMethods = (xs: unknown): Method[] =>
+  Array.isArray(xs) ? [...new Set(xs.filter((x): x is Method => typeof x === "string" && x in METHODS))] : [];

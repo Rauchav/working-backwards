@@ -10,14 +10,14 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { BlockEditor } from "@/components/block-editor";
 import { TagChip } from "@/components/tag-chip";
-import { TAGS, type BlockType, type Tag } from "@/method/blueprint";
+import { METHODS, METHOD_KEYS, TAGS, type BlockType, type Method, type Tag } from "@/method/blueprint";
 import { validateAnswer, validateBlock, type BlockData } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { saveAnswer, saveBlock, submitPhase } from "./actions";
 import { fillWithSample } from "./sample-action";
 
 export type WizardQuestion = { id: string; section: string; code: string | null; prompt: string; why: string; good_example: string; bad_example: string };
-export type WizardAnswer = { body: string; tag: Tag | null; evidence: string; pending_data: string };
+export type WizardAnswer = { body: string; tag: Tag | null; evidence: string; pending_data: string; methods: Method[] };
 export type WizardBlock = { id: string; block_type: string; title: string; instructions: string; config: Record<string, unknown>; data: BlockData | null };
 
 type Step = { kind: "intro" } | { kind: "block"; block: WizardBlock } | { kind: "q"; q: WizardQuestion; i: number } | { kind: "summary" };
@@ -226,6 +226,24 @@ function QuestionScreen({ q, n, total, a, onChange }: { q: WizardQuestion; n: nu
         <Label htmlFor="pending">Dato pendiente {(a.tag === "H" || a.tag === "P") && <span className="text-red">(obligatorio)</span>}</Label>
         <Input id="pending" value={a.pending_data} onChange={(e) => onChange({ pending_data: e.target.value })} placeholder="Qué hay que averiguar o validar" />
       </div>
+      <fieldset>
+        <legend className="text-sm font-semibold">
+          Medio sugerido para obtener la evidencia {(a.tag === "H" || a.tag === "P") && <span className="text-red">(obligatorio)</span>}
+        </legend>
+        <p className="text-xs text-muted-foreground">Puedes elegir más de uno. Sirve para agrupar en el plan de evidencias todas las encuestas, entrevistas, research con IA, etc.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {METHOD_KEYS.map((m) => {
+            const on = a.methods.includes(m);
+            return (
+              <button key={m} type="button" aria-pressed={on} title={METHODS[m].help}
+                onClick={() => { setTouched(true); onChange({ methods: on ? a.methods.filter((x) => x !== m) : [...a.methods, m] }); }}
+                className={cn("rounded-full border px-3 py-1 text-sm transition", on ? "border-blue/50 bg-blue/15 font-semibold text-blue" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+                {on ? "✓ " : ""}{METHODS[m].label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       {touched && <Alerts check={check} />}
     </section>
   );

@@ -59,7 +59,7 @@ export default async function MinutesPage({ params }: { params: Promise<{ ventur
       </section>
       <section>
         <h2 className="text-lg font-black text-navy">Tareas</h2>
-        <ul className="list-disc pl-5 text-sm">{m.tasks.map((t) => <li key={t.title}>{t.title} — {t.who || "sin responsable"} — {t.due || "sin fecha"} — {t.status}</li>)}</ul>
+        <ul className="list-disc pl-5 text-sm">{m.tasks.map((t) => <li key={t.title}>{t.title} — {t.who || "sin responsable"} — {t.due || "sin fecha"} — {t.status}{t.methods && ` — medio: ${t.methods}`}</li>)}</ul>
       </section>
     </article>
   );
