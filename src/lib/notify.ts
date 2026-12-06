@@ -35,7 +35,16 @@ const TEMPLATES: Record<string, Tpl> = {
     cta: "Ver la matriz",
   }),
   consolidation_ready: (idea, _l, v) => ({ subject: `${idea}: propuesta de consolidación lista`, lines: [`Claude terminó la propuesta de ${phaseName(v.phase)}. Revísala con la lista de casillas antes de publicar.`], cta: "Revisar" }),
-  task_due: (idea, _l, v) => ({ subject: `${idea}: tu tarea vence pronto`, lines: [`“${v.title}” vence el ${v.due}.`, "Márcala como hecha con un enlace o archivo como evidencia."], cta: "Ver mis tareas" }),
+  task_due: (idea, _l, v) => ({
+    subject: `${idea}: ${v.late ? "tarea vencida" : "tarea que vence pronto"}`,
+    lines: [`“${v.title}” ${v.late ? "venció" : "vence"} el ${v.due}${v.who ? ` (responsable: ${v.who})` : ""}.`, "Márcala como hecha con el resultado y un enlace o archivo como evidencia."],
+    cta: "Ver tareas",
+  }),
+  validation_round: (idea, _l, v) => ({
+    subject: `${idea}: ronda de validación de ${phaseName(v.phase)}`,
+    lines: [`Se abrió una ronda corta con ${v.n} pregunta(s) pendiente(s). Junto a cada una verás el resultado de sus tareas.`, `Responde antes de: ${v.due}.`, `Reunión de validación: ${v.meeting}.`],
+    cta: "Responder la ronda",
+  }),
   meeting_summary: (idea, _l, v) => ({ subject: `${idea}: resumen de la reunión de ${phaseName(v.phase)}`, lines: (v.lines as string[]) ?? [], cta: "Ver acta" }),
   phase_closed: (idea, _l, v) => ({ subject: `${idea}: se cerró ${phaseName(v.phase)}`, lines: [v.next !== undefined ? `Se abrió ${phaseName(v.next)}.` : "Validación terminada."], cta: "Ver el mapa" }),
 };

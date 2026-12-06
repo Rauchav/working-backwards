@@ -69,3 +69,10 @@ export function validateBlock(type: BlockType, data: BlockData | null | undefine
   }
   return { errors, warnings };
 }
+
+/** A task is done only with what was found (result) and something anyone can check (evidence). */
+export function taskDoneError(t: { result_summary?: string | null; evidence_url?: string | null; evidence_path?: string | null }): string | null {
+  if (!t.result_summary?.trim()) return "Para marcarla hecha escribe el resultado: qué encontraste.";
+  if (!(t.evidence_url || t.evidence_path)) return "Para marcarla hecha agrega un enlace o archivo como evidencia.";
+  return null;
+}

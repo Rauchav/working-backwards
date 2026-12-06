@@ -109,13 +109,13 @@ export async function saveSettings(ventureId: string, video: string, minCommitte
   return done(ventureId, error);
 }
 
-export async function saveSchedule(ventureId: string, rows: ScheduleRow[]): Promise<ActionResult> {
-  const errors = validateSchedule(rows);
+export async function saveSchedule(ventureId: string, rows: ScheduleRow[], required: number | null): Promise<ActionResult> {
+  const errors = validateSchedule(rows, required);
   if (errors.length) return { ok: false, error: errors.join(" ") };
   const supabase = await createClient();
   for (const r of rows) {
     const { error } = await supabase.rpc("set_phase_schedule", {
-      v: ventureId, p: r.phase_number, opens: r.opens_at, due: r.due_at, meeting: r.meeting_at,
+      v: ventureId, p: r.phase_number, opens: r.opens_at || null, due: r.due_at || null, meeting: r.meeting_at || null,
     });
     if (error) return friendly(error);
   }

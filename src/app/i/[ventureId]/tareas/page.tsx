@@ -17,7 +17,7 @@ export default async function TasksPage({ params }: { params: Promise<{ ventureI
     id: t.id, title: t.title, detail: t.detail, status: t.status, phase: t.phase_number, due: t.due_date,
     assigneeId: t.assignee_member_id, who: members?.find((m) => m.id === t.assignee_member_id)?.full_name ?? t.assignee_text ?? "Sin responsable",
     evidenceUrl: t.evidence_url, evidenceFile: signed.find((s) => s.path === t.evidence_path)?.signedUrl ?? null,
-    source: t.source, mine: t.assignee_member_id === me?.id, methods: t.methods ?? [],
+    source: t.source, mine: t.assignee_member_id === me?.id, methods: t.methods ?? [], doneCriteria: t.done_criteria, result: t.result_summary,
   }));
   return (
     <>

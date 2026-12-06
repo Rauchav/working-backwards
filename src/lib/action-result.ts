@@ -14,6 +14,8 @@ const ERRORS: Record<string, string> = {
   phase_not_open: "La fase no está abierta.",
   phase_not_published: "La matriz aún no está publicada.",
   phase_not_consolidating: "Primero pulsa Consolidar.",
+  schedule_required: "Primero define la fecha límite y la reunión de la fase que se abre.",
+  meeting_before_due: "La reunión de validación debe ser posterior a la fecha límite de respuestas.",
   delivery_48h_before_meeting: "La entrega debe ser al menos 48 h antes de la reunión.",
 };
 

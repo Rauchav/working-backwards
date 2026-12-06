@@ -1,5 +1,5 @@
 // Deterministic consolidation (step 1 of the consolidator agent, and the whole job when AI is off).
-import { PHASES, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
+import { METHODS, PHASES, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
 import { validateAnswer } from "@/lib/validation";
 
 export type CQuestion = { id: string; prompt: string; section: string };
@@ -14,6 +14,8 @@ export type CRow = {
   suggested_tags: { user_id: string; name: string; from: Tag | null; to: Tag; reason: string }[];
   difference_kind: "dato" | "decision" | null;
   candidate_agreement: string | null;
+  /** some said [D] and others [C]/[H]/[P]: the meeting decides if it stays a decision or becomes data */
+  tag_dispute: boolean;
 };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -39,7 +41,8 @@ export function consolidateQuestion(q: CQuestion, people: CPerson[], answers: CA
   else status = "difieren";
 
   const tags = new Set(given.map(({ a }) => a!.tag));
-  const difference_kind = status !== "difieren" ? null : [...tags].every((t) => t === "D") ? "decision" : "dato";
+  const tag_dispute = tags.has("D") && [...tags].some((t) => t !== "D");
+  const difference_kind = status !== "difieren" || tag_dispute ? null : [...tags].every((t) => t === "D") ? "decision" : "dato";
 
   return {
     question_id: q.id,
@@ -49,38 +52,107 @@ export function consolidateQuestion(q: CQuestion, people: CPerson[], answers: CA
     suggested_tags,
     difference_kind,
     candidate_agreement: status === "coinciden" ? given[0].a!.body : null,
+    tag_dispute,
   };
 }
 
-export type AgendaEntry = { key: string; label: string; minutes: number; items: { question_id: string; prompt: string; status: ConsolidationState }[] };
+export type AgendaEntry = { key: string; label: string; minutes: number; items: { question_id: string; prompt: string; status: ConsolidationState; dispute?: boolean }[] };
 
 /** 90-min agenda (or the final 2.5 h one) with differences ordered by impact: more divergent tags first. */
 export function buildAgenda(phase: number, questions: CQuestion[], rows: CRow[]): AgendaEntry[] {
   const byId = Object.fromEntries(questions.map((q) => [q.id, q]));
   const impact = (r: CRow) => new Set(r.person_summaries.map((s) => s.tag)).size * 10 + r.quality_alerts.length;
-  const diffs = rows.filter((r) => r.status === "difieren").sort((a, b) => impact(b) - impact(a));
-  const unknown = rows.filter((r) => r.status === "nadie_sabe" || r.status === "incompleto");
-  const item = (r: CRow) => ({ question_id: r.question_id, prompt: byId[r.question_id]?.prompt ?? "", status: r.status });
-  return PHASES[phase].agenda.map((a) => ({
-    ...a,
-    items: a.key === "diferencias" ? diffs.map(item) : a.key === "nadie_sabe" ? unknown.map(item) : [],
-  }));
+  const disputed = rows.filter((r) => r.tag_dispute);
+  const diffs = rows.filter((r) => r.status === "difieren" && !r.tag_dispute).sort((a, b) => impact(b) - impact(a));
+  const unknown = rows.filter((r) => (r.status === "nadie_sabe" || r.status === "incompleto") && !r.tag_dispute);
+  const item = (r: CRow) => ({ question_id: r.question_id, prompt: byId[r.question_id]?.prompt ?? "", status: r.status, dispute: r.tag_dispute });
+  const items: Record<string, CRow[]> = { disputa: disputed, diferencias: diffs, nadie_sabe: unknown };
+  return PHASES[phase].agenda.map((a) => ({ ...a, items: (items[a.key] ?? []).map(item) }));
 }
 
-export type ProposedTask = { question_id: string; title: string; detail: string; methods: Method[] };
+export type ProposedTask = {
+  question_id: string; title: string; detail: string; methods: Method[];
+  done_criteria?: string; method_reason?: string;
+  /** user_id of an active participant; the UI maps it to the member */
+  suggested_owner?: string | null; suggested_owner_name?: string | null;
+  /** YYYY-MM-DD */
+  suggested_due_date?: string | null;
+};
 
-export function proposeTasks(questions: CQuestion[], rows: CRow[], answers: CAnswer[]): ProposedTask[] {
-  return rows
-    .filter((r) => r.status === "nadie_sabe" || (r.status === "difieren" && r.difference_kind === "dato"))
-    .map((r) => {
-      const q = questions.find((x) => x.id === r.question_id)!;
+type RowLike = { status: ConsolidationState; difference_kind: "dato" | "decision" | null; agreement?: string | null; tag_dispute?: boolean; dispute_resolution?: "dato" | "decision" | null };
+
+/**
+ * A question generates a task when nobody knows, when it differs on data, or when an answer is missing.
+ * Never when it is a decision (all [D]); a disputed classification only after the meeting turns it into data.
+ */
+export function needsTask(r: RowLike) {
+  if (r.tag_dispute) return r.dispute_resolution === "dato";
+  return r.status === "nadie_sabe" || r.status === "incompleto" || (r.status === "difieren" && r.difference_kind === "dato");
+}
+
+/** Still pending in the round counter: no agreement yet and not "coinciden", or a classification still disputed. */
+export const isOpenRow = (r: RowLike) => (!!r.tag_dispute && !r.dispute_resolution) || (!r.agreement && r.status !== "coinciden");
+
+const DAY = 24 * 3600_000;
+export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+/** Realistic tentative date for the slowest method of the task. */
+export const dueForMethods = (methods: Method[], today: Date) => isoDay(new Date(today.getTime() + Math.max(7, ...methods.map((m) => METHODS[m].days)) * DAY));
+/** Claude's date is kept only if it is a real day between today and 90 days ahead. */
+export function validDue(d: unknown, today: Date): string | null {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) return null;
+  return d >= isoDay(today) && d <= isoDay(new Date(today.getTime() + 90 * DAY)) ? d : null;
+}
+/** Claude's owner is kept only if it is the exact name of an active participant. */
+export const validOwner = (name: unknown, people: CPerson[]) => people.find((p) => typeof name === "string" && p.name.trim().toLowerCase() === name.trim().toLowerCase()) ?? null;
+
+export function proposeTasks(questions: CQuestion[], rows: (CRow & { dispute_resolution?: "dato" | "decision" | null })[], answers: CAnswer[], people: CPerson[] = [], today = new Date()): ProposedTask[] {
+  const load = new Map<string, number>(people.map((p) => [p.user_id, 0]));
+  return rows.filter(needsTask).map((r) => {
+    const q = questions.find((x) => x.id === r.question_id)!;
+    const mine = answers.filter((a) => a.question_id === r.question_id);
+    const pend = [...new Set(mine.filter((a) => a.pending_data.trim()).map((a) => a.pending_data.trim()))];
+    const methods = methodsByVotes(mine.map((a) => a.methods ?? []));
+    const missing = people.filter((p) => !mine.some((a) => a.user_id === p.user_id && a.body.trim()));
+    // owner: whoever is missing the answer, else the least loaded among those who flagged the pending data
+    const pool = r.status === "incompleto" && missing.length ? missing
+      : people.filter((p) => mine.some((a) => a.user_id === p.user_id && (a.tag === "P" || a.tag === "H"))).concat(people);
+    const owner = pool.length ? pool.reduce((b, p) => ((load.get(p.user_id) ?? 0) < (load.get(b.user_id) ?? 0) ? p : b), pool[0]) : null;
+    if (owner) load.set(owner.user_id, (load.get(owner.user_id) ?? 0) + 1);
+    const incomplete = r.status === "incompleto";
+    return {
+      question_id: r.question_id,
+      title: incomplete ? `Completar respuesta: ${short(q.prompt, 90)}` : `Averiguar: ${short(q.prompt, 90)}`,
+      detail: incomplete ? `Falta la respuesta de: ${missing.map((p) => p.name).join(", ")}.` : pend.length ? `Datos pendientes: ${pend.join(" · ")}` : "",
+      methods,
+      done_criteria: incomplete ? "Todos los participantes respondieron la pregunta." : "Hay un dato con fuente verificable que responde la pregunta.",
+      suggested_owner: owner?.user_id ?? null, suggested_owner_name: owner?.name ?? null,
+      suggested_due_date: dueForMethods(methods, today),
+    };
+  });
+}
+
+/** Agreements, disagreements and unknowns (who does not know), for the meeting. */
+export type Findings = {
+  agreements: { question_id: string; prompt: string; text: string }[];
+  disagreements: { question_id: string; prompt: string; kind: "dato" | "decision" | "disputa" | null; positions: string[] }[];
+  unknowns: { question_id: string; prompt: string; who: string[]; pending: string[] }[];
+};
+export function buildFindings(questions: CQuestion[], rows: CRow[], answers: CAnswer[], people: CPerson[]): Findings {
+  const prompt = (id: string) => questions.find((q) => q.id === id)?.prompt ?? "";
+  return {
+    agreements: rows.filter((r) => r.status === "coinciden" && r.candidate_agreement && !r.tag_dispute)
+      .map((r) => ({ question_id: r.question_id, prompt: prompt(r.question_id), text: short(r.candidate_agreement!) })),
+    disagreements: rows.filter((r) => r.status === "difieren" || r.tag_dispute).map((r) => ({
+      question_id: r.question_id, prompt: prompt(r.question_id), kind: r.tag_dispute ? "disputa" : r.difference_kind,
+      positions: r.person_summaries.filter((p) => p.tag).map((p) => `${p.name} [${p.tag}]: ${short((p as { summary?: string }).summary ?? p.text, 160)}`),
+    })),
+    unknowns: rows.flatMap((r) => {
       const mine = answers.filter((a) => a.question_id === r.question_id);
-      const pend = [...new Set(mine.filter((a) => a.pending_data.trim()).map((a) => a.pending_data.trim()))];
-      return {
-        question_id: r.question_id, title: `Averiguar: ${short(q.prompt, 90)}`, detail: pend.length ? `Datos pendientes: ${pend.join(" · ")}` : "",
-        methods: methodsByVotes(mine.map((a) => a.methods ?? [])),
-      };
-    });
+      const who = people.filter((p) => { const a = mine.find((x) => x.user_id === p.user_id); return !a || !a.body.trim() || a.tag === "P"; }).map((p) => p.name);
+      const pending = [...new Set(mine.filter((a) => a.tag === "P" && a.pending_data.trim()).map((a) => a.pending_data.trim()))];
+      return who.length ? [{ question_id: r.question_id, prompt: prompt(r.question_id), who, pending }] : [];
+    }),
+  };
 }
 
 /** Methods suggested by the participants, most voted first. */
@@ -139,10 +211,32 @@ export function summarizeBlocks(blocks: CBlock[], responses: CBlockResponse[], p
   });
 }
 
-export const blockTasks = (summaries: BlockSummary[]): ProposedTask[] =>
+export const blockTasks = (summaries: BlockSummary[], today = new Date()): ProposedTask[] =>
   summaries.flatMap((s) => s.points.map((p) => ({
     question_id: "",
     title: p.task_title,
     methods: p.methods ?? [],
+    suggested_due_date: dueForMethods(p.methods ?? [], today),
     detail: [p.task_detail, p.phase ? `Se profundiza en la Fase ${p.phase}.` : "", `Anotado por: ${p.participants.join(", ")}.`].filter(Boolean).join(" "),
   })));
+
+// ───────── consolidated press release (phase 1) ─────────
+export type PressProvenance = Record<string, { contributors: string[]; to_validate: { claim: string; reason: string; who: string }[] }>;
+export type PressV1 = { fields: Record<string, string>; provenance: PressProvenance };
+
+/** Without AI: per field, the most complete text; what only one person wrote is marked "por validar". */
+export function mergePressReleases(fieldKeys: string[], prs: { name: string; fields: Record<string, string> }[]): PressV1 {
+  const fields: Record<string, string> = {};
+  const provenance: PressProvenance = {};
+  for (const k of fieldKeys) {
+    const by = prs.map((p) => ({ name: p.name, text: String(p.fields?.[k] ?? "").trim() })).filter((x) => x.text);
+    if (!by.length) continue;
+    const best = by.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+    fields[k] = best.text;
+    provenance[k] = {
+      contributors: by.map((x) => x.name),
+      to_validate: prs.length > 1 && by.length === 1 ? [{ claim: short(best.text, 160), reason: "Solo aparece en un comunicado.", who: best.name }] : [],
+    };
+  }
+  return { fields, provenance };
+}

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { buildTemplateContent } from "@/method/template-content";
 import { createVentureFromPack } from "@/lib/content";
-import { admin, deleteVenture, ensureUser, loginAs, onboard } from "./helpers";
+import { admin, closeMeeting, deleteVenture, ensureUser, loginAs, onboard } from "./helpers";
 
 const OWNER = (process.env.OWNER_EMAILS ?? "").split(",")[0].trim();
 const FACI = "wb-e2e-facilitador@example.com";
@@ -117,7 +117,7 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   await faci.screenshot({ path: "test-results/reunion.png", fullPage: true });
 
   await owner.goto(`/i/${ventureId}/fase/0/panel`);
-  await owner.getByRole("button", { name: "Cerrar Preparación" }).click();
+  await closeMeeting(owner, "Fase 1");
   await expect(owner.getByText(/Estado: cerrada/)).toBeVisible();
   await owner.goto(`/i/${ventureId}`);
   await expect(owner.getByText(/Responde la Fase 1/)).toBeVisible();
@@ -151,15 +151,14 @@ test("recorrido: publicar → onboarding de 3 roles → abrir Preparación", asy
   }
   await socio.screenshot({ path: "test-results/matriz.png", fullPage: true });
   await owner.goto(`/i/${ventureId}/fase/1/panel`);
-  await owner.getByRole("button", { name: "Cerrar Fase 1" }).click();
-  await expect(owner.getByText(/Aún no todos aceptaron/)).toBeVisible();
+  await expect(owner.getByText("La puerta aún no es unánime.")).toBeVisible();
 
   await socio.goto(`/i/${ventureId}/fase/1/matriz`);
   const items = socio.locator("#puerta li");
   for (let i = 0; i < (await items.count()); i++) { await items.nth(i).getByRole("button", { name: "☑ Acepto" }).click(); await socio.waitForTimeout(400); }
   await expect(socio.locator("#puerta").getByText(/falta \(/)).toHaveCount(0);
   await owner.reload();
-  await owner.getByRole("button", { name: "Cerrar Fase 1" }).click();
+  await closeMeeting(owner, "Fase 2");
   await expect(owner.getByText(/Estado: cerrada/)).toBeVisible();
   await owner.goto(`/i/${ventureId}`);
   await expect(owner.getByText(/Responde la Fase 2/)).toBeVisible();

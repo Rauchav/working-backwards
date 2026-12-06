@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockTasks, buildAgenda, consolidateQuestion, gateReadiness, proposeTasks, summarizeBlocks, type CAnswer } from "@/lib/consolidate";
+import { blockTasks, buildAgenda, buildFindings, consolidateQuestion, gateReadiness, isOpenRow, mergePressReleases, needsTask, proposeTasks, summarizeBlocks, validDue, validOwner, type CAnswer } from "@/lib/consolidate";
 
 const people = [{ user_id: "a", name: "Ana" }, { user_id: "b", name: "Beto" }, { user_id: "c", name: "Ceci" }];
 const q = { id: "q1", prompt: "¿Quién es el cliente?", section: "Cliente" };
@@ -12,9 +12,15 @@ describe("estados por pregunta", () => {
     expect(r.status).toBe("coinciden");
     expect(r.candidate_agreement).toBe("Pymes de la ciudad.");
   });
-  it("Difieren: decisión si todo es [D], dato si no", () => {
+  it("Difieren: decisión si todo es [D], dato si nadie dijo [D]", () => {
     expect(consolidateQuestion(q, people, [ans("a", "A", "D"), ans("b", "B", "D"), ans("c", "C", "D")]).difference_kind).toBe("decision");
-    expect(consolidateQuestion(q, people, [ans("a", "A", "H"), ans("b", "B", "D"), ans("c", "C", "D")]).difference_kind).toBe("dato");
+    expect(consolidateQuestion(q, people, [ans("a", "A", "H"), ans("b", "B", "C", { evidence: "x" }), ans("c", "C", "P")]).difference_kind).toBe("dato");
+  });
+  it("etiquetas mezcladas ([D] con [C]/[H]/[P]) = clasificación en disputa, sin tipo hasta la reunión", () => {
+    const r = consolidateQuestion(q, people, [ans("a", "A", "H"), ans("b", "B", "D"), ans("c", "C", "D")]);
+    expect(r.tag_dispute).toBe(true);
+    expect(r.difference_kind).toBeNull();
+    expect(consolidateQuestion(q, people, [ans("a", "A", "D"), ans("b", "B", "D"), ans("c", "C", "D")]).tag_dispute).toBe(false);
   });
   it("Nadie sabe si todos responden [P]; Incompleto si falta alguien", () => {
     expect(consolidateQuestion(q, people, people.map((p) => ans(p.user_id, "No sé", "P"))).status).toBe("nadie_sabe");
@@ -37,20 +43,60 @@ describe("agenda, tareas y puerta", () => {
   it("agenda de 90 min con diferencias y nadie sabe", () => {
     const ag = buildAgenda(1, qs, rows);
     expect(ag.reduce((m, x) => m + x.minutes, 0)).toBe(90);
-    expect(ag.find((x) => x.key === "diferencias")!.items.map((i) => i.question_id)).toEqual(["q1"]);
+    expect(ag[1].key).toBe("disputa"); // disputed classification goes first, right after reading
+    expect(ag.find((x) => x.key === "disputa")!.items.map((i) => i.question_id)).toEqual(["q1"]);
+    expect(ag.find((x) => x.key === "diferencias")!.items).toEqual([]);
     expect(ag.find((x) => x.key === "nadie_sabe")!.items.map((i) => i.question_id)).toEqual(["q2"]);
     expect(buildAgenda(5, qs, rows).reduce((m, x) => m + x.minutes, 0)).toBe(150);
   });
-  it("propone tareas para lo que se averigua", () => {
-    const t = proposeTasks(qs, rows, a2);
-    expect(t.map((x) => x.question_id)).toEqual(["q1", "q2"]);
-    expect(t[1].detail).toMatch(/Consultar/);
+  it("propone tareas para lo que se averigua; la disputa sin resolver no genera tarea", () => {
+    const t = proposeTasks(qs, rows, a2, people, new Date("2027-01-04T12:00:00Z"));
+    expect(t.map((x) => x.question_id)).toEqual(["q2"]);
+    expect(t[0].detail).toMatch(/Consultar/);
+    expect(t[0].suggested_due_date).toBe("2027-01-11");
+    expect(t[0].suggested_owner).toBe("a");
+    expect(t[0].done_criteria).toBeTruthy();
+    // the meeting turns the disputed one into data: now it gets its task
+    expect(proposeTasks(qs, [{ ...rows[0], dispute_resolution: "dato" }, rows[1]], a2, people).map((x) => x.question_id)).toEqual(["q1", "q2"]);
+  });
+  it("todo [D] no genera tarea (queda para acuerdo); incompleto sí, para quien falta", () => {
+    const allD = consolidateQuestion(q, people, [ans("a", "A", "D"), ans("b", "B", "D"), ans("c", "C", "D")]);
+    expect(needsTask(allD)).toBe(false);
+    const inc = consolidateQuestion(q, people, [ans("a", "A", "H"), ans("b", "B", "H")]);
+    const [t] = proposeTasks([q], [inc], [ans("a", "A", "H"), ans("b", "B", "H")], people);
+    expect(t.title).toMatch(/^Completar respuesta/);
+    expect(t.suggested_owner).toBe("c");
+  });
+  it("reparte la carga entre responsables", () => {
+    const qs3 = ["x1", "x2", "x3"].map((id) => ({ id, prompt: id, section: "" }));
+    const as3 = qs3.flatMap((qq) => people.map((p) => ({ ...ans(p.user_id, "No sé", "P"), question_id: qq.id })));
+    const owners = proposeTasks(qs3, qs3.map((qq) => consolidateQuestion(qq, people, as3)), as3, people).map((t) => t.suggested_owner);
+    expect(new Set(owners).size).toBe(3);
   });
   it("las tareas llevan los medios sugeridos, el más votado primero", () => {
     const withM = a2.map((x, i) => ({ ...x, methods: (i === 0 ? ["research_ia"] : ["encuesta", "research_ia"]) as CAnswer["methods"] }));
     const t = proposeTasks(qs, rows, withM);
-    expect(t[1].methods).toEqual(["research_ia", "encuesta"]);
-    expect(t[0].methods).toEqual([]);
+    expect(t[0].methods).toEqual(["research_ia", "encuesta"]);
+  });
+  it("valida responsable y fecha de Claude", () => {
+    const today = new Date("2027-01-04T12:00:00Z");
+    expect(validOwner("ana", people)?.user_id).toBe("a");
+    expect(validOwner("Pedro", people)).toBeNull();
+    expect(validDue("2027-01-10", today)).toBe("2027-01-10");
+    expect(validDue("2026-12-31", today)).toBeNull();
+    expect(validDue("2027-06-30", today)).toBeNull();
+    expect(validDue("mañana", today)).toBeNull();
+  });
+  it("acuerdos, desacuerdos y desconocimiento con quién no sabe", () => {
+    const f = buildFindings(qs, rows, [ans("a", "A", "H"), ans("b", "B", "D"), ans("c", "C", "C", { evidence: "x" }), ...a2], people);
+    expect(f.disagreements[0]).toMatchObject({ question_id: "q1", kind: "disputa" });
+    expect(f.unknowns.find((u) => u.question_id === "q2")!.who).toEqual(["Ana", "Beto", "Ceci"]);
+  });
+  it("contador de pendientes de la ronda", () => {
+    expect(isOpenRow({ status: "coinciden", difference_kind: null })).toBe(false);
+    expect(isOpenRow({ status: "difieren", difference_kind: "dato" })).toBe(true);
+    expect(isOpenRow({ status: "difieren", difference_kind: "dato", agreement: "Acordado" })).toBe(false);
+    expect(isOpenRow({ status: "coinciden", difference_kind: null, tag_dispute: true })).toBe(true);
   });
   it("preparación de la puerta", () => {
     expect(gateReadiness(rows)).toBe("falta");
@@ -79,5 +125,17 @@ describe("bloques: puntos no claros", () => {
     const [s] = summarizeBlocks([{ ...blocks[0], block_type: "press_release" }], [], people);
     expect(s.points).toEqual([]);
     expect(s.summary).toMatch(/0 de 3/);
+  });
+});
+
+describe("comunicado consolidado sin IA", () => {
+  it("toma el texto más completo, registra quién aportó y marca por validar lo que solo dice uno", () => {
+    const r = mergePressReleases(["headline", "problem"], [
+      { name: "Ana", fields: { headline: "Compra en grupo", problem: "Precios altos" } },
+      { name: "Beto", fields: { headline: "Compra en grupo y ahorra" } },
+    ]);
+    expect(r.fields.headline).toBe("Compra en grupo y ahorra");
+    expect(r.provenance.headline.contributors).toEqual(["Ana", "Beto"]);
+    expect(r.provenance.problem.to_validate[0]).toMatchObject({ who: "Ana" });
   });
 });

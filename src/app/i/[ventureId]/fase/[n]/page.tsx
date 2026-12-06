@@ -4,6 +4,7 @@ import { VentureWhatNow } from "@/components/venture-what-now";
 import { buttonVariants } from "@/components/ui/button";
 import { fmtDate, getVentureContext } from "@/lib/venture";
 import { PHASES, onlyMethods } from "@/method/blueprint";
+import { loadTaskResults } from "@/lib/phase-data";
 import { Wizard, type WizardAnswer, type WizardBlock, type WizardQuestion } from "./wizard";
 
 export default async function PhasePage({ params }: { params: Promise<{ ventureId: string; n: string }> }) {
@@ -41,7 +42,9 @@ export default async function PhasePage({ params }: { params: Promise<{ ventureI
     previousAgreements(supabase, ventureId, versionId, phaseNumber),
   ]);
 
-  const questions: WizardQuestion[] = (qs ?? []).filter((q) => !phase.round_question_ids || phase.round_question_ids.includes(q.id));
+  const qsRound = (qs ?? []).filter((q) => !phase.round_question_ids || phase.round_question_ids.includes(q.id));
+  const results = phase.round > 1 ? await loadTaskResults(supabase, ventureId, qsRound.map((q) => q.id)) : [];
+  const questions: WizardQuestion[] = qsRound.map((q) => ({ ...q, results: results.filter((t) => t.question_id === q.id) }));
   const answers: Record<string, WizardAnswer> = {};
   for (const q of questions) {
     const cur = mine?.find((a) => a.question_id === q.id && a.round === phase.round);

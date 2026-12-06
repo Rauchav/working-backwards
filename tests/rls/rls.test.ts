@@ -119,6 +119,13 @@ describe("respuestas ciegas", () => {
 });
 
 describe("permisos por rol", () => {
+  it("abrir una fase exige su fecha límite y reunión (cronograma progresivo)", async () => {
+    await db.query(`update venture_phases set status = 'closed' where venture_id = $1 and phase_number = 1`, [V1]);
+    await expect(as(db, CONS, `select open_phase($1, 2)`, [V1])).rejects.toThrow(/schedule_required/);
+    await as(db, CONS, `select set_phase_schedule($1, 2, null, now() + interval '5 days', now() + interval '8 days')`, [V1]);
+    await as(db, CONS, `select open_phase($1, 2)`, [V1]);
+  });
+
   it("un Socio no consolida, no publica, no cierra ni aprueba", async () => {
     await everyoneSubmits();
     for (const fn of ["start_consolidation($1, 1)", "publish_matrix($1, 1)", "close_phase($1, 1, 'porque sí')", "open_phase($1, 2)"]) {
@@ -165,6 +172,9 @@ describe("puertas y orden de fases", () => {
     await expect(as(db, CONS, `select close_phase($1, 1)`, [V1])).rejects.toThrow(/gate_not_unanimous/);
     expect(await phaseStatus(2)).toBe("locked");
     await as(db, SOCIO, `update gate_votes set accepted = true where user_id = $1`, [SOCIO]);
+    // progressive schedule: the next phase opens only with its deadline and meeting
+    await expect(as(db, CONS, `select close_phase($1, 1)`, [V1])).rejects.toThrow(/schedule_required/);
+    await as(db, CONS, `select set_phase_schedule($1, 2, null, now() + interval '5 days', now() + interval '8 days')`, [V1]);
     await as(db, CONS, `select close_phase($1, 1)`, [V1]);
     expect(await phaseStatus(1)).toBe("closed");
     expect(await phaseStatus(2)).toBe("open");
@@ -172,14 +182,19 @@ describe("puertas y orden de fases", () => {
 
   it("forzar el cierre exige motivo y queda registrado", async () => {
     await toPublished();
+    await as(db, CONS, `select set_phase_schedule($1, 2, null, now() + interval '5 days', now() + interval '8 days')`, [V1]);
     await as(db, CONS, `select close_phase($1, 1, 'Socio ausente, acordado por correo')`, [V1]);
     const log = await as<{ action: string }>(db, CONS, `select action from audit_log where action = 'phase.close'`);
     expect(log).toHaveLength(1);
   });
 
-  it("nueva ronda corta: solo lo pendiente, respuestas anteriores siguen visibles", async () => {
+  it("ronda de validación: exige reunión posterior a la fecha límite; solo lo pendiente, respuestas anteriores siguen visibles", async () => {
     await toPublished();
-    await as(db, CONS, `select new_round($1, 1, $2, now() + interval '3 days')`, [V1, [Q2]]);
+    await expect(as(db, CONS, `select new_round($1, 1, $2, now() + interval '3 days', now() + interval '2 days')`, [V1, [Q2]])).rejects.toThrow(/meeting_before_due/);
+    await as(db, CONS, `select new_round($1, 1, $2, now() + interval '3 days', now() + interval '5 days')`, [V1, [Q2]]);
+    const [ph] = await as<{ meeting_at: string | null; round: number }>(db, CONS, `select meeting_at, round from venture_phases where venture_id = $1 and phase_number = 1`, [V1]);
+    expect(ph.round).toBe(2);
+    expect(ph.meeting_at).not.toBeNull();
     expect(await phaseStatus(1)).toBe("open");
     expect(await countAnswersOf(FACI, SOCIO)).toBe(2); // round 1 stays published
     await answer(SOCIO, Q2, "ronda 2", 2);
@@ -238,6 +253,7 @@ describe("fases solo con bloques", () => {
     // no consolidation rows and no gate items: publish and close still work
     await as(db, CONS, `select publish_matrix($1, 0)`, [V1]);
     expect(await as(db, FACI, `select * from block_responses where phase_number = 0 and user_id = $1`, [SOCIO])).toHaveLength(1);
+    await as(db, CONS, `select set_phase_schedule($1, 1, null, now() + interval '5 days', now() + interval '8 days')`, [V1]);
     await as(db, CONS, `select close_phase($1, 0)`, [V1]);
     const [{ status }] = await as<{ status: string }>(db, CONS, `select status from venture_phases where venture_id = $1 and phase_number = 1`, [V1]);
     expect(status).toBe("open");

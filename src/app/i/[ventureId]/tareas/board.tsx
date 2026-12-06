@@ -11,7 +11,7 @@ import { createTask, updateTask } from "../fase/[n]/phase-actions";
 
 export type TaskItem = {
   id: string; title: string; detail: string; status: "todo" | "doing" | "done" | "verified"; phase: number | null; due: string | null;
-  assigneeId: string | null; who: string; evidenceUrl: string | null; evidenceFile: string | null; source: string; mine: boolean; methods: string[];
+  assigneeId: string | null; who: string; evidenceUrl: string | null; evidenceFile: string | null; source: string; mine: boolean; methods: string[]; doneCriteria: string | null; result: string | null;
 };
 const COLS = [
   { key: "todo", label: "Por hacer" }, { key: "doing", label: "En curso" }, { key: "done", label: "Hecha" }, { key: "verified", label: "Verificada" },
@@ -45,6 +45,7 @@ export function Board({ ventureId, tasks, members, canManage }: { ventureId: str
 function TaskCard({ ventureId, t, canManage, late }: { ventureId: string; t: TaskItem; canManage: boolean; late: boolean }) {
   const router = useRouter();
   const [url, setUrl] = useState(t.evidenceUrl ?? "");
+  const [result, setResult] = useState(t.result ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const canEdit = canManage || t.mine;
@@ -65,6 +66,8 @@ function TaskCard({ ventureId, t, canManage, late }: { ventureId: string; t: Tas
       <p className="font-bold">{t.title}</p>
       {t.detail && <p className="text-xs text-muted-foreground">{t.detail}</p>}
       <MethodChips methods={t.methods} />
+      {t.doneCriteria && <p className="text-xs"><strong>Se cierra cuando:</strong> {t.doneCriteria}</p>}
+      {t.result && <p className="text-xs"><strong>Resultado:</strong> {t.result}</p>}
       <p className="text-xs"><strong>{t.who}</strong> · {t.due ?? "sin fecha"}{late && <span className="font-bold text-red"> · ⚠ vencida</span>}{t.phase !== null && ` · ${t.phase === 0 ? "Prep." : `F${t.phase}`}`}</p>
       {(t.evidenceUrl || t.evidenceFile) && (
         <p className="text-xs">Evidencia: {t.evidenceUrl && <a className="font-bold text-blue underline" href={t.evidenceUrl} target="_blank" rel="noreferrer">enlace</a>} {t.evidenceFile && <a className="font-bold text-blue underline" href={t.evidenceFile} target="_blank" rel="noreferrer">archivo</a>}</p>
@@ -75,10 +78,15 @@ function TaskCard({ ventureId, t, canManage, late }: { ventureId: string; t: Tas
             <Input aria-label="Enlace de evidencia" placeholder="https://… evidencia" value={url} onChange={(e) => setUrl(e.target.value)} className="h-8" />
             <Button size="sm" variant="outline" disabled={pending || !url.startsWith("http")} onClick={() => set({ evidence_url: url })}>OK</Button>
           </div>
+          {(t.status === "todo" || t.status === "doing") && (
+            <label className="block text-xs font-semibold">Resultado: qué encontraste (obligatorio para marcarla hecha)
+              <textarea className="mt-1 w-full rounded-lg border bg-transparent p-2 text-xs" rows={2} value={result} onChange={(e) => setResult(e.target.value)} />
+            </label>
+          )}
           <label className="block text-xs font-semibold">o sube un archivo <input type="file" className="block w-full text-xs" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
           <div className="flex flex-wrap gap-1">
             {t.status === "todo" && <Button size="sm" variant="outline" disabled={pending} onClick={() => set({ status: "doing" })}>Empezar</Button>}
-            {(t.status === "todo" || t.status === "doing") && <Button size="sm" disabled={pending} onClick={() => set({ status: "done", ...(url ? { evidence_url: url } : {}) })}>Marcar hecha</Button>}
+            {(t.status === "todo" || t.status === "doing") && <Button size="sm" disabled={pending} onClick={() => set({ status: "done", result_summary: result, ...(url ? { evidence_url: url } : {}) })}>Marcar hecha</Button>}
             {t.status === "done" && canManage && <Button size="sm" variant="gold" disabled={pending} onClick={() => set({ status: "verified" })}>✔ Verificar</Button>}
           </div>
         </div>

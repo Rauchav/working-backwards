@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 type Run = { id: string; status: string; step: number; error: string | null; mock: boolean; cost_usd: number } | null;
 
 /** Drives the step-by-step agent from the browser: start, then call the next step until done. Resumable. */
-export function AiConsolidate({ ventureId, phase, lastRun, disabled }: { ventureId: string; phase: number; lastRun: Run; disabled?: boolean }) {
+export function AiConsolidate({ ventureId, phase, lastRun, disabled, kind = "consolidation" }: { ventureId: string; phase: number; lastRun: Run; disabled?: boolean; kind?: "consolidation" | "final_report" }) {
+  const report = kind === "final_report";
   const router = useRouter();
   const [labels, setLabels] = useState<string[]>([]);
   const [step, setStep] = useState(lastRun?.step ?? 0);
@@ -16,7 +17,7 @@ export function AiConsolidate({ ventureId, phase, lastRun, disabled }: { venture
   const resumable = lastRun && lastRun.status !== "done";
 
   async function call(body: object) {
-    const res = await fetch("/api/ai/consolidate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ventureId, phase, ...body }) });
+    const res = await fetch("/api/ai/consolidate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ventureId, phase, kind, ...body }) });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? "Error");
     if (json.labels) setLabels(json.labels);
@@ -42,7 +43,9 @@ export function AiConsolidate({ ventureId, phase, lastRun, disabled }: { venture
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <Button variant="gold" size="lg" disabled={busy || disabled} onClick={() => go()}>
-          {busy ? "Claude está consolidando…" : lastRun?.status === "done" ? "Consolidar con Claude de nuevo" : "Consolidar con Claude"}
+          {busy ? (report ? "Claude está escribiendo el informe…" : "Claude está consolidando…")
+            : report ? (lastRun?.status === "done" ? "Generar el informe de nuevo" : "Generar informe final con Claude")
+            : lastRun?.status === "done" ? "Consolidar con Claude de nuevo" : "Consolidar con Claude"}
         </Button>
         {resumable && !busy && <Button variant="outline" size="lg" onClick={() => go(lastRun!.id)}>Reanudar</Button>}
       </div>

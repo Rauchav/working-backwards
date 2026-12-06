@@ -7,6 +7,8 @@ import { notify } from "@/lib/notify";
 import { computeDeterministic, loadPhaseData, writeProposals } from "@/lib/phase-data";
 import { REVIEW_CHECKLIST } from "@/lib/consolidate";
 import { fmtDate } from "@/lib/venture";
+import { validateNextPhase, validateRound } from "@/lib/schedule";
+import { taskDoneError } from "@/lib/validation";
 import { PHASES, onlyMethods, type ConsolidationState } from "@/method/blueprint";
 
 async function ctx(ventureId: string) {
@@ -56,9 +58,13 @@ export async function consolidateManual(ventureId: string, phase: number): Promi
   return { ok: true };
 }
 
-export async function confirmRow(ventureId: string, rowId: string, patch: { status?: ConsolidationState; difference_kind?: "dato" | "decision" | null; agreement?: string | null }): Promise<ActionResult> {
+export async function confirmRow(ventureId: string, rowId: string, patch: {
+  status?: ConsolidationState; difference_kind?: "dato" | "decision" | null; agreement?: string | null; dispute_resolution?: "dato" | "decision";
+}): Promise<ActionResult> {
   const { supabase, user } = await ctx(ventureId);
-  const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => ["status", "difference_kind", "agreement"].includes(k)));
+  const clean: Record<string, unknown> = Object.fromEntries(Object.entries(patch).filter(([k]) => ["status", "difference_kind", "agreement", "dispute_resolution"].includes(k)));
+  // disputed classification resolved in the meeting: it stays a decision, or becomes data to validate (then it gets a task)
+  if (clean.dispute_resolution) clean.difference_kind = clean.dispute_resolution;
   const { data, error } = await supabase.from("consolidation_rows").update({ ...clean, confirmed_by: user.id, confirmed_at: new Date().toISOString() })
     .eq("id", rowId).eq("venture_id", ventureId).select("id");
   if (!error && !data?.length) return { ok: false, error: "No tienes permiso para editar en esta etapa." };
@@ -93,24 +99,50 @@ export async function publishMatrix(ventureId: string, phase: number): Promise<A
   return friendly(error);
 }
 
-export async function closePhase(ventureId: string, phase: number, reason?: string): Promise<ActionResult> {
+/** Open tasks of the phase must have owner and date before the meeting is closed. */
+async function tasksWithoutOwnerOrDate(supabase: Awaited<ReturnType<typeof createClient>>, ventureId: string, phase: number) {
+  const { data } = await supabase.from("tasks").select("title, assignee_member_id, assignee_text, due_date").eq("venture_id", ventureId)
+    .eq("phase_number", phase).in("status", ["todo", "doing"]);
+  return (data ?? []).filter((t) => !(t.assignee_member_id || t.assignee_text?.trim()) || !t.due_date).map((t) => t.title);
+}
+const missingMsg = (titles: string[]) => `Antes de cerrar la reunión, confirma responsable y fecha de: ${titles.slice(0, 5).join(" · ")}${titles.length > 5 ? "…" : ""}`;
+
+/**
+ * Closes the meeting with no pending items: the next phase's deadline and meeting are defined, then the phase closes
+ * (the database opens the next one). A forced close keeps its written reason.
+ */
+export async function closePhase(ventureId: string, phase: number, reason?: string, next?: { due: string; meeting: string }): Promise<ActionResult> {
   const { supabase } = await ctx(ventureId);
+  if (!reason?.trim()) {
+    const missing = await tasksWithoutOwnerOrDate(supabase, ventureId, phase);
+    if (missing.length) return { ok: false, error: missingMsg(missing) };
+  }
+  if (phase < 5) {
+    const errors = next ? validateNextPhase(next.due, next.meeting) : ["Define la fecha límite y la reunión de la fase siguiente."];
+    if (errors.length) return { ok: false, error: errors.join(" ") };
+    const { error } = await supabase.rpc("set_phase_schedule", { v: ventureId, p: phase + 1, opens: null, due: next!.due, meeting: next!.meeting });
+    if (error) return friendly(error);
+  }
   const { error } = await supabase.rpc("close_phase", { v: ventureId, p: phase, force_reason: reason || null });
   if (!error) {
-    const next = phase < 5 ? phase + 1 : undefined;
-    await notify.toAll(ventureId, "phase_closed", { phase, next });
-    if (next !== undefined) await notify.toAll(ventureId, "phase_opened", { phase: next }, `/fase/${next}`);
+    const nextN = phase < 5 ? phase + 1 : undefined;
+    await notify.toAll(ventureId, "phase_closed", { phase, next: nextN });
+    if (nextN !== undefined) await notify.toAll(ventureId, "phase_opened", { phase: nextN, due: fmtDate(next!.due, "UTC") + " UTC" }, `/fase/${nextN}`);
   }
   refresh(ventureId);
   return friendly(error);
 }
 
-export async function newRound(ventureId: string, phase: number, questionIds: string[], dueIso: string): Promise<ActionResult> {
+/** Pending items remain: the next meeting is a validation meeting and a short round opens with only those questions. */
+export async function newRound(ventureId: string, phase: number, questionIds: string[], dueIso: string, meetingIso: string): Promise<ActionResult> {
   if (!questionIds.length) return { ok: false, error: "Elige al menos una pregunta pendiente." };
-  if (!dueIso || Date.parse(dueIso) < Date.now()) return { ok: false, error: "Elige una fecha límite futura." };
+  const errors = validateRound(dueIso, meetingIso);
+  if (errors.length) return { ok: false, error: errors.join(" ") };
   const { supabase } = await ctx(ventureId);
-  const { error } = await supabase.rpc("new_round", { v: ventureId, p: phase, question_ids: questionIds, due: dueIso });
-  if (!error) await notify.toAll(ventureId, "phase_opened", { phase }, `/fase/${phase}`);
+  const missing = await tasksWithoutOwnerOrDate(supabase, ventureId, phase);
+  if (missing.length) return { ok: false, error: missingMsg(missing) };
+  const { error } = await supabase.rpc("new_round", { v: ventureId, p: phase, question_ids: questionIds, due: dueIso, meeting: meetingIso });
+  if (!error) await notify.toAll(ventureId, "validation_round", { phase, n: questionIds.length, due: fmtDate(dueIso, "UTC") + " UTC", meeting: fmtDate(meetingIso, "UTC") + " UTC" }, `/fase/${phase}`);
   refresh(ventureId);
   return friendly(error);
 }
@@ -143,28 +175,36 @@ export async function toggleStar(ventureId: string, phase: number, round: number
 
 export async function createTask(ventureId: string, t: {
   phase: number | null; title: string; detail?: string; assignee_member_id?: string | null; assignee_text?: string | null;
-  due_date?: string | null; question_id?: string | null; source?: "human" | "auto" | "claude"; methods?: string[];
+  due_date?: string | null; question_id?: string | null; source?: "human" | "auto" | "claude"; methods?: string[]; done_criteria?: string | null;
 }): Promise<ActionResult> {
-  if (!t.title.trim()) return { ok: false, error: "Escribe el título de la tarea." };
+  return createTasks(ventureId, [t]);
+}
+
+type NewTask = Parameters<typeof createTask>[1];
+/** "Crear todas las tareas": the proposals as edited in the panel or meeting, confirmed by a person. */
+export async function createTasks(ventureId: string, ts: NewTask[]): Promise<ActionResult> {
+  if (!ts.length) return { ok: false, error: "No hay tareas para crear." };
+  if (ts.some((t) => !t.title.trim())) return { ok: false, error: "Escribe el título de la tarea." };
   const { supabase, user } = await ctx(ventureId);
-  const { error } = await supabase.from("tasks").insert({
+  const { error } = await supabase.from("tasks").insert(ts.map((t) => ({
     venture_id: ventureId, phase_number: t.phase, title: t.title.trim(), detail: t.detail ?? "",
     assignee_member_id: t.assignee_member_id || null, assignee_text: t.assignee_text?.trim() || null,
-    due_date: t.due_date || null, question_id: t.question_id ?? null, source: t.source ?? "human", methods: onlyMethods(t.methods),
-    confirmed_by: user.id, created_by: user.id,
-  });
+    due_date: t.due_date || null, question_id: t.question_id || null, source: t.source ?? "human", methods: onlyMethods(t.methods),
+    done_criteria: t.done_criteria?.trim() || null, confirmed_by: user.id, created_by: user.id,
+  })));
   refresh(ventureId);
-  return friendly(error);
+  return error ? friendly(error) : { ok: true, data: ts.length };
 }
 
 export async function updateTask(ventureId: string, id: string, patch: Record<string, unknown>): Promise<ActionResult> {
-  const allowed = ["status", "evidence_url", "evidence_path", "assignee_member_id", "assignee_text", "due_date", "title", "detail", "methods"];
+  const allowed = ["status", "evidence_url", "evidence_path", "assignee_member_id", "assignee_text", "due_date", "title", "detail", "methods", "done_criteria", "result_summary"];
   const { supabase, user } = await ctx(ventureId);
   const clean: Record<string, unknown> = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
+  if (typeof clean.result_summary === "string") clean.result_summary = clean.result_summary.trim() || null;
   if (clean.status === "done") {
-    const { data: t } = await supabase.from("tasks").select("evidence_url, evidence_path").eq("id", id).single();
-    if (!(clean.evidence_url || clean.evidence_path || t?.evidence_url || t?.evidence_path))
-      return { ok: false, error: "Para marcarla hecha agrega un enlace o archivo como evidencia." };
+    const { data: t } = await supabase.from("tasks").select("evidence_url, evidence_path, result_summary").eq("id", id).single();
+    const err = taskDoneError({ ...t, ...clean } as never);
+    if (err) return { ok: false, error: err };
   }
   if ("methods" in clean) clean.methods = onlyMethods(clean.methods);
   if (clean.status === "verified") clean.verified_by = user.id;

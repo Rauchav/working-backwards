@@ -246,13 +246,13 @@ function CalendarStep({ ventureId, isConsolidator, calendar, videoLink, pending,
           <Link className="font-bold text-blue underline" href={`/i/${ventureId}/calendario`}>Definir calendario ahora</Link> y luego vuelve aquí.
         </p>
       )}
-      {!anySet && <p className="rounded-lg bg-muted p-3 text-sm">El Consolidador aún no definió el calendario. Puedes aceptar ahora y revisarlo después en el mapa del viaje; te avisaremos si cambia.</p>}
+      <p className="rounded-lg bg-muted p-3 text-sm">El cronograma es progresivo: solo se fija la fecha límite y la reunión de la fase abierta; las siguientes se acuerdan al cerrar cada reunión y te avisaremos.{!anySet && " El Consolidador aún no definió la primera fecha."}</p>
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full text-left text-sm">
-          <thead className="bg-muted"><tr><th className="p-2">Fase</th><th className="p-2">Apertura</th><th className="p-2">Entrega</th><th className="p-2">Reunión</th></tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2">Fase</th><th className="p-2">Entrega</th><th className="p-2">Reunión</th></tr></thead>
           <tbody>
             {calendar.map((c) => (
-              <tr key={c.title} className="border-t"><td className="p-2 font-semibold">{c.title}</td><td className="p-2">{c.opens}</td><td className="p-2">{c.due}</td><td className="p-2">{c.meeting}</td></tr>
+              <tr key={c.title} className="border-t"><td className="p-2 font-semibold">{c.title}</td><td className="p-2">{c.due}</td><td className="p-2">{c.meeting}</td></tr>
             ))}
           </tbody>
         </table>
@@ -267,7 +267,7 @@ function CalendarStep({ ventureId, isConsolidator, calendar, videoLink, pending,
         <Button variant="outline" size="lg" onClick={onBack}>← Atrás</Button>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button variant="outline" size="lg" disabled={pending || !comment.trim()} onClick={() => onAnswer(false, comment)}>Pedir cambio y continuar</Button>
-          <Button variant="gold" size="xl" disabled={pending} onClick={() => onAnswer(true, "")}>Acepto el calendario</Button>
+          <Button variant="gold" size="xl" disabled={pending} onClick={() => onAnswer(true, "")}>Acepto el cronograma</Button>
         </div>
       </div>
     </div>

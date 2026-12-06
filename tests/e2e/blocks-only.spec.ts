@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { buildTemplateContent } from "@/method/template-content";
 import { createVentureFromPack } from "@/lib/content";
 import { suggestSchedule } from "@/lib/schedule";
-import { admin, deleteVenture, ensureUser, loginAs } from "./helpers";
+import { admin, closeMeeting, deleteVenture, ensureUser, loginAs } from "./helpers";
 
 const OWNER = (process.env.OWNER_EMAILS ?? "").split(",")[0].trim();
 const OTHERS = ["wb-e2e-b1@example.com", "wb-e2e-b2@example.com"];
@@ -39,11 +39,12 @@ test("fase solo con bloques: consolidar → publicar → reunión → acta → c
 
   await expect(page.getByRole("heading", { name: "Resumen consolidado de los bloques" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Tareas propuestas/ })).toBeVisible();
-  await page.getByRole("button", { name: "Crear tarea" }).first().click();
-  await expect(page.getByText("✔ Tarea creada")).toBeVisible();
+  await page.getByLabel("Responsable").first().selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Confirmar esta" }).first().click();
+  await expect(page.getByText(/✔ 1 tarea\(s\) creada/)).toBeVisible();
   const { data: tasks } = await db.from("tasks").select("title, due_date, question_id").eq("venture_id", ventureId);
   expect(tasks![0].title).toMatch(/^Aclarar:/);
-  expect(tasks![0].due_date).not.toBeNull(); // defaults to the Preparation meeting date
+  expect(tasks![0].due_date).not.toBeNull(); // tentative date by method, prefilled
   await page.goto(`/i/${ventureId}/fase/0/matriz`);
   await expect(page.getByText(/solo tiene bloques, sin preguntas/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resumen consolidado de los bloques" })).toBeVisible();
@@ -56,7 +57,7 @@ test("fase solo con bloques: consolidar → publicar → reunión → acta → c
   expect(csv).toContain("Bea Facilitadora");
 
   await page.goto(`/i/${ventureId}/fase/0/panel`);
-  await page.getByRole("button", { name: "Cerrar Preparación" }).click();
+  await closeMeeting(page, "Fase 1");
   await expect(page.getByText(/Estado: cerrada/)).toBeVisible();
   const { data: p1 } = await db.from("venture_phases").select("status").eq("venture_id", ventureId).eq("phase_number", 1).single();
   expect(p1!.status).toBe("open");

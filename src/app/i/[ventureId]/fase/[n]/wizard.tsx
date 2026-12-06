@@ -16,7 +16,11 @@ import { cn } from "@/lib/utils";
 import { saveAnswer, saveBlock, submitPhase } from "./actions";
 import { fillWithSample } from "./sample-action";
 
-export type WizardQuestion = { id: string; section: string; code: string | null; prompt: string; why: string; good_example: string; bad_example: string };
+export type WizardQuestion = {
+  id: string; section: string; code: string | null; prompt: string; why: string; good_example: string; bad_example: string;
+  /** validation rounds: what the related tasks found */
+  results?: { title: string; status: string; result_summary: string | null; evidence: string | null }[];
+};
 export type WizardAnswer = { body: string; tag: Tag | null; evidence: string; pending_data: string; methods: Method[] };
 export type WizardBlock = { id: string; block_type: string; title: string; instructions: string; config: Record<string, unknown>; data: BlockData | null };
 
@@ -194,6 +198,17 @@ function QuestionScreen({ q, n, total, a, onChange }: { q: WizardQuestion; n: nu
     <section className="space-y-4" aria-labelledby={`q-${q.id}`}>
       <p className="text-xs font-bold uppercase text-blue">{q.section} · Pregunta {n} de {total}</p>
       <h2 id={`q-${q.id}`} className="text-xl font-black text-navy">{q.prompt}</h2>
+      {!!q.results?.length && (
+        <div className="rounded-lg border border-blue/40 bg-blue/10 p-3 text-sm">
+          <p className="font-bold">Resultado de las tareas de validación</p>
+          <ul className="mt-1 space-y-1">
+            {q.results.map((t, i) => (
+              <li key={i}><strong>{t.title}</strong> ({t.status === "done" || t.status === "verified" ? "hecha" : "sin cerrar"}): {t.result_summary || "sin resultado aún"}
+                {t.evidence && (t.evidence.startsWith("http") ? <> · <a className="font-bold text-blue underline" href={t.evidence} target="_blank" rel="noreferrer">evidencia</a></> : ` · ${t.evidence}`)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {q.why && (
         <details className="rounded-lg bg-muted p-3 text-sm" open>
           <summary className="cursor-pointer font-bold">¿Por qué importa?</summary>

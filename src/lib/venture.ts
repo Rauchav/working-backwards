@@ -76,7 +76,8 @@ export const getStatus = cache(async (ventureId: string) => {
     cur,
     committedCount: summary?.committed ?? 0,
     pendingApprovals: summary?.pending ?? 0,
-    scheduleSet: phases.length === 6 && phases.every((p) => p.opens_at && p.due_at && p.meeting_at),
+    // progressive schedule: only the current phase needs its deadline and meeting
+    scheduleSet: !!cur?.due_at && !!cur?.meeting_at,
     submitted: (mySubmitted.count ?? 0) > 0,
     votedGate: (myVotes.count ?? 0) > 0,
     venture,

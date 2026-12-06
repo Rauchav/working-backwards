@@ -85,7 +85,8 @@ export type AgendaItem = { key: string; label: string; minutes: number };
 
 export const AGENDA_90: AgendaItem[] = [
   { key: "lectura", label: "Lectura de la matriz en silencio", minutes: 15 },
-  { key: "diferencias", label: "Diferencias: ¿dato o decisión?", minutes: 45 },
+  { key: "disputa", label: "Clasificación en disputa: ¿decisión o dato?", minutes: 10 },
+  { key: "diferencias", label: "Diferencias: ¿dato o decisión?", minutes: 35 },
   { key: "nadie_sabe", label: "“Nadie sabe”: tareas con responsable y fecha", minutes: 15 },
   { key: "puerta", label: "Puerta: votación de acuerdos", minutes: 15 },
 ];
@@ -455,15 +456,17 @@ export function resolveBlock(type: BlockType, config?: Record<string, unknown> |
 }
 
 // ───────── how to obtain the missing evidence (closed list, so the final report can group by method) ─────────
+/** Closed list of methods to obtain evidence. `days` = realistic time to get a result (used for tentative due dates). */
 export const METHODS = {
-  encuesta: { label: "Encuesta", help: "Preguntas cerradas a muchas personas del segmento." },
-  entrevista: { label: "Entrevista", help: "Conversación 1 a 1 con un cliente, proveedor o actor clave." },
-  focus_group: { label: "Focus group", help: "Sesión guiada con un grupo pequeño del segmento." },
-  research_ia: { label: "Research con IA", help: "Búsqueda y síntesis con IA; verificar las fuentes que cite." },
-  investigacion: { label: "Investigación documental", help: "Estudios, datos oficiales, informes del sector, competencia." },
-  experimento: { label: "Experimento o piloto", help: "Landing, preventa, prueba de precio o piloto pequeño." },
-  experto: { label: "Consulta a experto", help: "Abogado, contador o especialista del sector." },
-  datos_propios: { label: "Datos propios", help: "Ventas, analítica, contabilidad o registros del equipo." },
+  encuesta: { label: "Encuesta", help: "Preguntas cerradas a muchas personas del segmento.", days: 7 },
+  entrevista: { label: "Entrevistas", help: "Conversación 1 a 1 con clientes o actores clave.", days: 7 },
+  focus_group: { label: "Focus group", help: "Sesión guiada con un grupo pequeño del segmento.", days: 10 },
+  research_ia: { label: "Research con IA", help: "Búsqueda y síntesis con IA; verificar las fuentes que cite.", days: 2 },
+  investigacion: { label: "Investigación de fuentes públicas", help: "Estudios, datos oficiales, informes del sector, competencia.", days: 3 },
+  experimento: { label: "Prueba piloto", help: "Landing, preventa, prueba de precio o piloto pequeño.", days: 14 },
+  experto: { label: "Consulta a experto", help: "Abogado, contador o especialista del sector.", days: 5 },
+  proveedor_cliente: { label: "Consulta a proveedor o cliente", help: "Pedir cotización, condiciones o confirmación directa a un proveedor o cliente.", days: 5 },
+  datos_propios: { label: "Datos propios", help: "Ventas, analítica, contabilidad o registros del equipo.", days: 2 },
 } as const;
 export type Method = keyof typeof METHODS;
 export const METHOD_KEYS = Object.keys(METHODS) as [Method, ...Method[]];

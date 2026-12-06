@@ -1,4 +1,4 @@
-// Daily job (Vercel Cron): deadline reminders at 72/48/24 h and tasks due soon. Protected by CRON_SECRET.
+// Daily job (Vercel Cron): deadline reminders at 72/48/24 h; tasks due in 2 days or overdue (owner + Consolidator). Protected by CRON_SECRET.
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { notify } from "@/lib/notify";
@@ -38,17 +38,22 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 2. Tasks due within 2 days (once per task per day)
+  // 2. Tasks due within 2 days or overdue: to the owner and to the Consolidator (once per task per day)
   const soon = new Date(now + 2 * 24 * H).toISOString().slice(0, 10);
-  const { data: tasks } = await db.from("tasks").select("id, venture_id, title, due_date, venture_members(user_id)").in("status", ["todo", "doing"]).lte("due_date", soon).not("assignee_member_id", "is", null);
+  const today = new Date(now).toISOString().slice(0, 10);
+  const { data: tasks } = await db.from("tasks").select("id, venture_id, title, due_date, assignee_text, venture_members(user_id, full_name)")
+    .in("status", ["todo", "doing"]).lte("due_date", soon);
+  const since = new Date(now - 20 * H).toISOString();
   for (const t of tasks ?? []) {
-    const uid = (t.venture_members as unknown as { user_id: string } | null)?.user_id;
-    if (!uid) continue;
-    const { count } = await db.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "task_due")
-      .like("body", `%${t.title.replace(/[%_]/g, "")}%`).gte("created_at", new Date(now - 20 * H).toISOString());
-    if (count) continue;
-    await notify.toUsers(t.venture_id, [uid], "task_due", { title: t.title, due: t.due_date }, "/tareas");
-    taskAlerts++;
+    const owner = t.venture_members as unknown as { user_id: string; full_name: string | null } | null;
+    const { data: cons } = await db.from("venture_members").select("user_id").eq("venture_id", t.venture_id).eq("role", "consolidator").eq("status", "active");
+    const targets = [...new Set([owner?.user_id, ...(cons ?? []).map((c) => c.user_id)].filter((x): x is string => !!x))];
+    const { data: sent } = await db.from("notifications").select("user_id").in("user_id", targets).eq("kind", "task_due")
+      .like("body", `%${t.title.replace(/[%_]/g, "")}%`).gte("created_at", since);
+    const fresh = targets.filter((u) => !(sent ?? []).some((x) => x.user_id === u));
+    if (!fresh.length) continue;
+    await notify.toUsers(t.venture_id, fresh, "task_due", { title: t.title, due: t.due_date, late: t.due_date! < today, who: owner?.full_name ?? t.assignee_text ?? "sin responsable" }, "/tareas");
+    taskAlerts += fresh.length;
   }
   return NextResponse.json({ ok: true, reminders, taskAlerts });
 }

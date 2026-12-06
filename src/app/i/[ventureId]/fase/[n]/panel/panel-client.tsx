@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CONSOLIDATION_STATES, DECISIONS, METHODS, METHOD_KEYS, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
-import { confirmRow, createTask, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
+import { closePhase, confirmRow, createTask, createTasks, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
+import { meetingWarning } from "@/lib/schedule";
+import type { Findings, PressProvenance, ProposedTask } from "@/lib/consolidate";
 import { BlockEditor } from "@/components/block-editor";
 import type { BlockData } from "@/lib/validation";
 import { fillAllWithSample, setRealAi, skipDeadline } from "./test-actions";
@@ -56,7 +58,7 @@ export function Checklist({ ventureId, phase, round, items: initial }: { venture
 
 type ReviewRow = {
   id: string; prompt: string; section: string; status: ConsolidationState; difference_kind: "dato" | "decision" | null;
-  candidate_agreement: string | null; agreement: string | null; source: string; confirmed: boolean;
+  candidate_agreement: string | null; agreement: string | null; source: string; confirmed: boolean; tag_dispute?: boolean; dispute_resolution?: string | null;
   quality_alerts: { name: string; message: string }[]; suggested_tags: { name: string; from: Tag | null; to: Tag; reason: string }[];
   person_summaries: { name: string; tag: Tag | null; text: string; summary?: string }[];
 };
@@ -117,6 +119,11 @@ function RowEditor({ ventureId, row }: { ventureId: string; row: ReviewRow }) {
       <ul className="mt-1 space-y-0.5 text-sm">
         {row.person_summaries.map((p) => <li key={p.name}><TagChip tag={p.tag} /> <strong>{p.name}:</strong> {p.summary ?? p.text}</li>)}
       </ul>
+      {row.tag_dispute && (
+        <p className="mt-1 text-sm font-semibold text-orange">
+          ⚖ Clasificación en disputa (unos [D], otros [C]/[H]/[P]): {row.dispute_resolution ? `el equipo decidió: ${row.dispute_resolution === "dato" ? "dato por validar" : "se queda como decisión"}` : "va primero en la agenda; el equipo decide en la reunión."}
+        </p>
+      )}
       {row.candidate_agreement && <p className="mt-1 text-sm"><strong>Acuerdo candidato:</strong> {row.candidate_agreement}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="text-sm font-semibold">Estado{" "}
@@ -142,87 +149,203 @@ function RowEditor({ ventureId, row }: { ventureId: string; row: ReviewRow }) {
   );
 }
 
-export function ProposedTasks({ ventureId, phase, members, items, source, defaultDue }: {
-  ventureId: string; phase: number; members: { id: string; name: string }[]; items: { question_id: string; title: string; detail: string; suggested_owner?: string; methods?: Method[] }[]; source: string; defaultDue?: string;
+export type MemberOpt = { id: string; user_id: string; name: string };
+type Draft = { key: string; t: ProposedTask; title: string; detail: string; done_criteria: string; methods: Method[]; owner: string; free: string; due: string; created: boolean };
+
+/** Claude's (or the automatic) task proposals, prefilled and editable; confirmed one by one or all at once. */
+export function ProposedTasks({ ventureId, phase, members, items, source, existing, canEdit = true }: {
+  ventureId: string; phase: number; members: MemberOpt[]; items: ProposedTask[]; source: string; existing: { title: string; question_id: string | null }[]; canEdit?: boolean;
 }) {
+  const router = useRouter();
+  const memberOf = (uid?: string | null) => members.find((m) => m.user_id === uid)?.id ?? "";
+  const [drafts, setDrafts] = useState<Draft[]>(() => items.map((t, i) => ({
+    key: `${t.question_id}-${i}`, t, title: t.title, detail: t.detail, done_criteria: t.done_criteria ?? "", methods: onlyMethods(t.methods),
+    owner: memberOf(t.suggested_owner), free: "", due: t.suggested_due_date ?? "",
+    created: existing.some((e) => e.title === t.title || (!!t.question_id && e.question_id === t.question_id)),
+  })));
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const set = (key: string, patch: Partial<Draft>) => setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+  const toNew = (d: Draft) => ({
+    phase, title: d.title, detail: d.detail, done_criteria: d.done_criteria, assignee_member_id: d.owner || null, assignee_text: d.owner ? null : d.free,
+    due_date: d.due || null, question_id: d.t.question_id || null, source: (source === "claude" ? "claude" : "auto") as "claude" | "auto", methods: d.methods,
+  });
+  const create = (ds: Draft[]) => start(async () => {
+    const r = ds.length === 1 ? await createTask(ventureId, toNew(ds[0])) : await createTasks(ventureId, ds.map(toNew));
+    if (r.ok) setDrafts((all) => all.map((d) => (ds.some((x) => x.key === d.key) ? { ...d, created: true } : d)));
+    setMsg(r.ok ? `✔ ${ds.length} tarea(s) creada(s)` : `⚠ ${r.error}`);
+    router.refresh();
+  });
+  const left = drafts.filter((d) => !d.created);
+  const incomplete = left.filter((d) => !(d.owner || d.free.trim()) || !d.due).length;
   return (
-    <section className="space-y-2 rounded-xl border bg-card p-4">
-      <h3 className="font-black text-navy">Tareas propuestas ({items.length}) <span className="text-xs font-bold">{source === "claude" ? "Propuesto por Claude" : "Propuesta automática"}</span></h3>
-      <p className="text-sm">Asigna responsable y fecha para crearlas (por defecto, la fecha de la reunión de esta fase: se resuelven antes o en la reunión). También puedes hacerlo durante la reunión.</p>
-      <ul className="space-y-2">{items.map((t) => <TaskProposal key={t.question_id + t.title} ventureId={ventureId} phase={phase} members={members} t={t} defaultDue={defaultDue} source={source === "claude" ? "claude" : "auto"} />)}</ul>
+    <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="ptasks">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="ptasks" className="font-black text-navy">Tareas propuestas ({items.length}) <span className="text-xs font-bold">{source === "claude" ? "Propuesto por Claude" : "Propuesta automática"}</span></h3>
+        {canEdit && left.length > 0 && (
+          <Button variant="gold" disabled={pending} onClick={() => create(left)}>Crear todas las tareas ({left.length})</Button>
+        )}
+      </div>
+      <p className="text-sm">Revisa y corrige responsable, fecha y medio: se confirman en la reunión. {incomplete > 0 && <strong>{incomplete} sin responsable o fecha.</strong>}</p>
+      {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+      <ul className="space-y-3">
+        {drafts.map((d) => (
+          <li key={d.key} className={`rounded-lg border p-3 text-sm ${d.created ? "opacity-60" : ""}`}>
+            {d.created ? <p className="font-semibold">✔ {d.title} <span className="text-xs text-muted-foreground">(ya creada)</span></p> : (
+              <fieldset disabled={!canEdit || pending} className="space-y-2">
+                <Input aria-label="Título" value={d.title} onChange={(e) => set(d.key, { title: e.target.value })} className="font-semibold" />
+                <Textarea aria-label="Pasos concretos" rows={2} value={d.detail} onChange={(e) => set(d.key, { detail: e.target.value })} />
+                <label className="block text-xs font-semibold text-muted-foreground">Qué resultado cierra la duda
+                  <Input value={d.done_criteria} onChange={(e) => set(d.key, { done_criteria: e.target.value })} />
+                </label>
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Medio para obtener la evidencia">
+                  <span className="mr-1 text-xs font-semibold text-muted-foreground">Medio:</span>
+                  {METHOD_KEYS.map((m) => {
+                    const on = d.methods.includes(m);
+                    return (
+                      <button key={m} type="button" aria-pressed={on} title={METHODS[m].help}
+                        onClick={() => set(d.key, { methods: on ? d.methods.filter((x) => x !== m) : [...d.methods, m] })}
+                        className={`rounded-full border px-2 py-0.5 text-xs transition ${on ? "border-blue/50 bg-blue/15 font-semibold text-blue" : "border-border text-muted-foreground hover:text-foreground"}`}>
+                        {METHODS[m].label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {d.t.method_reason && <p className="text-xs text-muted-foreground">Por qué este medio: {d.t.method_reason}</p>}
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <select aria-label="Responsable" className="h-9 rounded border bg-transparent px-1" value={d.owner} onChange={(e) => set(d.key, { owner: e.target.value })}>
+                    <option value="">Responsable…</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  <Input aria-label="O responsable externo" placeholder="o texto libre (p. ej. abogado)" value={d.free} onChange={(e) => set(d.key, { free: e.target.value })} />
+                  <Input aria-label="Fecha" type="date" value={d.due} onChange={(e) => set(d.key, { due: e.target.value })} />
+                  <Button size="sm" variant="outline" onClick={() => create([d])}>Confirmar esta</Button>
+                </div>
+              </fieldset>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-function TaskProposal({ ventureId, phase, members, t, defaultDue, source }: { ventureId: string; phase: number; members: { id: string; name: string }[]; t: { question_id: string; title: string; detail: string; suggested_owner?: string; methods?: Method[] }; defaultDue?: string; source: "claude" | "auto" }) {
-  const [owner, setOwner] = useState("");
-  const [free, setFree] = useState(t.suggested_owner ?? "");
-  const [due, setDue] = useState(defaultDue ?? "");
-  const [methods, setMethods] = useState<Method[]>(onlyMethods(t.methods));
-  const [msg, setMsg] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  return (
-    <li className="rounded-lg border p-3 text-sm">
-      <p className="font-semibold">{t.title}</p>
-      {t.detail && <p className="text-muted-foreground">{t.detail}</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Medio para obtener la evidencia">
-        <span className="mr-1 text-xs font-semibold text-muted-foreground">Medio:</span>
-        {METHOD_KEYS.map((m) => {
-          const on = methods.includes(m);
-          return (
-            <button key={m} type="button" aria-pressed={on} title={METHODS[m].help} disabled={!!msg}
-              onClick={() => setMethods(on ? methods.filter((x) => x !== m) : [...methods, m])}
-              className={`rounded-full border px-2 py-0.5 text-xs transition ${on ? "border-blue/50 bg-blue/15 font-semibold text-blue" : "border-border text-muted-foreground hover:text-foreground"}`}>
-              {METHODS[m].label}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-4">
-        <select aria-label="Responsable" className="h-9 rounded border px-1" value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">Responsable…</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-        <Input aria-label="O responsable externo" placeholder="o texto libre (p. ej. abogado)" value={free} onChange={(e) => setFree(e.target.value)} />
-        <Input aria-label="Fecha" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        <Button size="sm" disabled={pending || !!msg} onClick={() => start(async () => {
-          const r = await createTask(ventureId, { phase, title: t.title, detail: t.detail, assignee_member_id: owner || null, assignee_text: owner ? null : free, due_date: due || null, question_id: t.question_id || null, source, methods });
-          setMsg(r.ok ? "✔ Tarea creada" : `⚠ ${r.error}`);
-        })}>{msg ?? "Crear tarea"}</Button>
-      </div>
-    </li>
-  );
-}
+const toIso = (local: string) => (local ? new Date(local).toISOString() : "");
 
-export function NewRoundForm({ ventureId, phase, questions }: { ventureId: string; phase: number; questions: { id: string; prompt: string; pending: boolean }[] }) {
+/**
+ * "Cerrar reunión": (1) every open task has owner and date, (2) the next meeting is defined. With pending items it is a
+ * validation meeting (short round with only those questions); without them and with a unanimous gate, the next phase is scheduled and opened.
+ */
+export function CloseMeeting({ ventureId, phase, round, questions, pendingCount, total, gateUnanimous, openTasks, tasksMissing, blocksOnly }: {
+  ventureId: string; phase: number; round: number; questions: { id: string; prompt: string; preselect: boolean }[];
+  pendingCount: number; total: number; gateUnanimous: boolean; openTasks: { title: string; due: string | null }[]; tasksMissing: string[]; blocksOnly: boolean;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [sel, setSel] = useState(questions.filter((q) => q.pending).map((q) => q.id));
+  const [mode, setMode] = useState<"validacion" | "siguiente">(pendingCount > 0 && !blocksOnly ? "validacion" : "siguiente");
+  const [sel, setSel] = useState(questions.filter((q) => q.preselect).map((q) => q.id));
   const [due, setDue] = useState("");
+  const [meeting, setMeeting] = useState("");
+  const [reason, setReason] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Abrir nueva ronda corta (solo lo pendiente)</Button>;
+  const warn = meetingWarning(toIso(meeting), openTasks.map((t) => t.due));
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => start(async () => {
+    setErr(null);
+    const r = await fn();
+    if (!r.ok) setErr(r.error ?? "Error"); else router.refresh();
+  });
+  const next = phase === 0 ? "Fase 1" : `Fase ${phase + 1}`;
   return (
-    <div className="space-y-2 rounded-lg border border-blue/40 p-3">
-      <p className="text-sm font-bold">Preguntas de la ronda corta (lo acordado queda atrás):</p>
-      <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-        {questions.map((q) => (
-          <li key={q.id}><label className="flex gap-2"><input type="checkbox" checked={sel.includes(q.id)} onChange={(e) => setSel(e.target.checked ? [...sel, q.id] : sel.filter((x) => x !== q.id))} />{q.prompt}</label></li>
-        ))}
-      </ul>
-      <label className="block text-sm font-semibold">Nueva fecha límite <Input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} /></label>
-      <div className="flex gap-2">
-        <Button disabled={pending} onClick={() => start(async () => {
-          const r = await newRound(ventureId, phase, sel, due ? new Date(due).toISOString() : "");
-          if (!r.ok) setErr(r.error); else { setOpen(false); router.refresh(); }
-        })}>Abrir ronda</Button>
-        <Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+    <section className="space-y-4 rounded-xl border border-gold/40 bg-card p-4" aria-labelledby="close-mtg">
+      <div>
+        <h2 id="close-mtg" className="text-lg font-black text-navy">Cerrar reunión</h2>
+        <p className="text-sm font-semibold">
+          {total > 0 && `Ronda ${round}: quedan ${pendingCount} de ${total} pendientes. `}
+          {pendingCount === 0 && gateUnanimous ? "✔ Listo para cerrar la fase." : !gateUnanimous ? "La puerta aún no es unánime." : ""}
+        </p>
       </div>
-      {err && <p className="text-sm font-semibold text-red">⚠ {err}</p>}
-    </div>
+      <div>
+        <p className="text-sm font-bold">1. Responsables y fechas de las tareas</p>
+        {tasksMissing.length === 0
+          ? <p className="text-sm">✔ Todas las tareas abiertas tienen responsable y fecha ({openTasks.length}).</p>
+          : <p className="text-sm text-orange">⚠ Sin responsable o fecha: {tasksMissing.join(" · ")}. Complétalas en Tareas propuestas o en el tablero de Tareas.</p>}
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-bold">2. Siguiente reunión</p>
+        {!blocksOnly && phase < 5 && (
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de siguiente reunión">
+            {([["validacion", "Reunión de validación (ronda corta)"], ["siguiente", `Abrir la ${next}`]] as const).map(([k, label]) => (
+              <Button key={k} role="radio" aria-checked={mode === k} variant={mode === k ? "default" : "outline"} size="sm" onClick={() => setMode(k)}>{label}</Button>
+            ))}
+          </div>
+        )}
+        {mode === "validacion" && (
+          <>
+            {openTasks.length > 0 && <p className="text-xs text-muted-foreground">Tareas que siguen sin cerrar: {openTasks.map((t) => t.title).join(" · ")}</p>}
+            <p className="text-sm">Preguntas de la ronda (preseleccionadas: con tareas abiertas o sin “coinciden”):</p>
+            <ul className="max-h-56 space-y-1 overflow-y-auto text-sm">
+              {questions.map((q) => (
+                <li key={q.id}><label className="flex gap-2"><input type="checkbox" checked={sel.includes(q.id)} onChange={(e) => setSel(e.target.checked ? [...sel, q.id] : sel.filter((x) => x !== q.id))} />{q.prompt}</label></li>
+              ))}
+            </ul>
+          </>
+        )}
+        {phase < 5 && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="text-sm font-semibold">{mode === "validacion" ? "Fecha límite de respuestas de la ronda" : `Fecha límite de la ${next}`}
+              <Input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+            </label>
+            <label className="text-sm font-semibold">{mode === "validacion" ? "Reunión de validación" : `Reunión de la ${next}`}
+              <Input type="datetime-local" value={meeting} onChange={(e) => setMeeting(e.target.value)} />
+            </label>
+          </div>
+        )}
+        {warn && <p className="text-sm font-semibold text-orange">⚠ {warn}</p>}
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {mode === "validacion" ? (
+          <Button variant="gold" size="lg" disabled={pending} onClick={() => run(() => newRound(ventureId, phase, sel, toIso(due), toIso(meeting)))}>Cerrar reunión y abrir ronda de validación</Button>
+        ) : (
+          <Button variant="gold" size="lg" disabled={pending || !gateUnanimous} onClick={() => run(() => closePhase(ventureId, phase, undefined, { due: toIso(due), meeting: toIso(meeting) }))}>
+            Cerrar reunión y cerrar {phase === 0 ? "la Preparación" : `la Fase ${phase}`}
+          </Button>
+        )}
+      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-semibold">Forzar cierre (con motivo escrito)</summary>
+        <div className="mt-2 space-y-2">
+          <Textarea rows={2} placeholder="Motivo del cierre forzado (queda registrado)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Button variant="destructive" disabled={pending || !reason.trim()} onClick={() => run(() => closePhase(ventureId, phase, reason.trim(), { due: toIso(due), meeting: toIso(meeting) }))}>Forzar cierre</Button>
+        </div>
+      </details>
+      {err && <p role="alert" className="text-sm font-semibold text-red">⚠ {err}</p>}
+    </section>
   );
 }
 
-export function DecisionForm({ ventureId }: { ventureId: string }) {
+/** Agreements, disagreements and unknowns (who does not know). */
+export function FindingsList({ f }: { f: Findings }) {
+  return (
+    <section className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-3" aria-label="Acuerdos, desacuerdos y desconocimiento">
+      <div>
+        <h3 className="font-black text-green">Acuerdos ({f.agreements.length})</h3>
+        <ul className="mt-1 space-y-1 text-sm">{f.agreements.map((a) => <li key={a.question_id}><strong>{a.prompt}</strong> {a.text}</li>)}</ul>
+      </div>
+      <div>
+        <h3 className="font-black text-orange">Desacuerdos ({f.disagreements.length})</h3>
+        <ul className="mt-1 space-y-2 text-sm">{f.disagreements.map((d) => (
+          <li key={d.question_id}><strong>{d.prompt}</strong> <span className="text-xs">{d.kind === "disputa" ? "· clasificación en disputa" : d.kind === "decision" ? "· decisión" : d.kind === "dato" ? "· dato" : ""}</span>
+            <ul className="text-xs text-muted-foreground">{d.positions.map((p) => <li key={p}>{p}</li>)}</ul></li>
+        ))}</ul>
+      </div>
+      <div>
+        <h3 className="font-black text-red">Desconocimiento ({f.unknowns.length})</h3>
+        <ul className="mt-1 space-y-1 text-sm">{f.unknowns.map((u) => <li key={u.question_id}><strong>{u.prompt}</strong> No sabe: {u.who.join(", ")}{u.pending.length ? `. Falta: ${u.pending.join(" · ")}` : ""}</li>)}</ul>
+      </div>
+    </section>
+  );
+}
+
+export function DecisionForm({ ventureId, recommendation }: { ventureId: string; recommendation?: { decision: string; summary: string } | null }) {
   const router = useRouter();
   const [d, setD] = useState<string>("");
   const [plan, setPlan] = useState("");
@@ -230,7 +353,10 @@ export function DecisionForm({ ventureId }: { ventureId: string }) {
   const [pending, start] = useTransition();
   return (
     <div className="space-y-3">
-      <p className="text-sm">Registra lo que <strong>el grupo</strong> decidió en la reunión final. Claude no decide ni puntúa.</p>
+      <p className="text-sm">Registra lo que <strong>el grupo</strong> decidió en la reunión final. Claude solo recomienda.</p>
+      {recommendation && (
+        <p className="rounded-lg border border-gold/40 bg-gold/10 p-3 text-sm">Recomendación de Claude (propuesta): <strong>{recommendation.decision}</strong>. {recommendation.summary}</p>
+      )}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Decisión">
         {DECISIONS.map((x) => (
           <button key={x} role="radio" aria-checked={d === x} onClick={() => setD(x)}
@@ -247,17 +373,35 @@ export function DecisionForm({ ventureId }: { ventureId: string }) {
   );
 }
 
-export function PressReleaseV1({ ventureId, initial }: { ventureId: string; initial: BlockData | null }) {
+export function PressReleaseV1({ ventureId, initial, source }: { ventureId: string; initial: BlockData | null; source?: string }) {
   const [data, setData] = useState<BlockData>(initial ?? {});
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <h2 className="text-lg font-black text-navy">Comunicado de prensa consolidado v1</h2>
-      <p className="text-sm">Únelo a partir de los comunicados del equipo (ver la matriz → Bloques). Es una casilla de la puerta de la Fase 1 y la base de la revisión de coherencia de la Fase 5.</p>
+      <p className="text-sm">{source === "claude" ? "Propuesta de Claude a partir de los comunicados individuales: edítala y guárdala para confirmarla." : "Únelo a partir de los comunicados del equipo (ver la matriz → Bloques)."} Es una casilla de la puerta de la Fase 1 y la base del informe final de la Fase 5.</p>
+      <Provenance p={(data as { provenance?: PressProvenance }).provenance} />
       <BlockEditor type="press_release" data={data} onChange={setData} />
       <Button variant="gold" disabled={pending} onClick={() => start(async () => { const r = await savePressReleaseV1(ventureId, data); setMsg(r.ok ? "✔ Guardado" : `⚠ ${r.error}`); })}>Guardar comunicado v1</Button>
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
     </section>
+  );
+}
+
+function Provenance({ p }: { p?: PressProvenance }) {
+  if (!p || !Object.keys(p).length) return null;
+  const items = Object.entries(p);
+  return (
+    <details className="rounded-lg border p-3 text-sm" open>
+      <summary className="cursor-pointer font-semibold">Quién aportó qué y afirmaciones por validar</summary>
+      <ul className="mt-2 space-y-1">
+        {items.map(([k, v]) => (
+          <li key={k}><strong>{k}</strong>: {v.contributors.join(", ") || "—"}
+            {v.to_validate.map((x, i) => <span key={i} className="block text-orange">⚠ Por validar: “{x.claim}” ({x.who}) — {x.reason}</span>)}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

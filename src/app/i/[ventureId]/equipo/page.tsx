@@ -39,7 +39,7 @@ export default async function TeamPage({ params }: { params: Promise<{ ventureId
       <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="open">
         <h2 id="open" className="text-lg font-black text-navy">Arranque</h2>
         <ul className="space-y-1 text-sm">
-          <li>{s.scheduleSet ? "✔" : "✖"} Calendario definido · <Link className="font-bold text-blue underline" href={`/i/${ventureId}/calendario`}>{isCons ? "Editar calendario" : "Ver calendario"}</Link></li>
+          <li>{s.scheduleSet ? "✔" : "✖"} Fecha límite y reunión de la fase por abrir · <Link className="font-bold text-blue underline" href={`/i/${ventureId}/calendario`}>{isCons ? "Editar calendario" : "Ver calendario"}</Link></li>
           <li>{s.committedCount >= venture.min_committed ? "✔" : "✖"} Participantes comprometidos: {s.committedCount} de {venture.min_committed}</li>
           <li>{pending.length === 0 ? "✔" : "✖"} Pedidos de ingreso pendientes: {pending.length}</li>
         </ul>

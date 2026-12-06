@@ -40,7 +40,7 @@ export async function onboard(page: Page, ventureId: string, o: { name: string; 
   await page.getByRole("button", { name: "Revisar respuestas" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click(); // tasks
-  await page.getByRole("button", { name: "Acepto el calendario" }).click();
+  await page.getByRole("button", { name: "Acepto el cronograma" }).click();
   await page.getByRole("heading", { name: "Compromiso" }).waitFor();
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   await page.getByLabel(/Escribe tu nombre completo/).fill(o.name);
@@ -53,4 +53,16 @@ export async function deleteVenture(id: string, emails: string[]) {
   await db.from("ventures").delete().eq("id", id);
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
   for (const u of data.users.filter((x) => emails.includes(x.email ?? ""))) await db.auth.admin.deleteUser(u.id);
+}
+
+/** "Cerrar reunión" without pending items: schedule the next phase (deadline in 5 days, meeting in 8) and close. */
+export async function closeMeeting(page: import("@playwright/test").Page, next: string) {
+  const sec = page.locator("section", { has: page.getByRole("heading", { name: "Cerrar reunión" }) });
+  const radio = sec.getByRole("radio", { name: `Abrir la ${next}` });
+  if (await radio.count()) await radio.click();
+  const local = (days: number) => { const d = new Date(Date.now() + days * 86400_000); d.setHours(19, 0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  const inputs = sec.locator('input[type="datetime-local"]');
+  await inputs.nth(0).fill(local(5));
+  await inputs.nth(1).fill(local(8));
+  await sec.getByRole("button", { name: /Cerrar reunión y cerrar/ }).click();
 }

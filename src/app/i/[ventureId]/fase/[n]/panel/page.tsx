@@ -5,12 +5,12 @@ import { VentureWhatNow } from "@/components/venture-what-now";
 import { buttonVariants } from "@/components/ui/button";
 import { fmtDate, getStatus } from "@/lib/venture";
 import { PHASES } from "@/method/blueprint";
-import { REVIEW_CHECKLIST, type BlockSummary } from "@/lib/consolidate";
+import { REVIEW_CHECKLIST, isOpenRow, type BlockSummary, type Findings, type ProposedTask } from "@/lib/consolidate";
 import { BlockSummaries } from "@/components/block-summaries";
 import { cn } from "@/lib/utils";
-import { closePhase, consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
+import { consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
 import { AiConsolidate } from "./ai-consolidate";
-import { Checklist, DecisionForm, NewRoundForm, PressReleaseV1, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
+import { Checklist, CloseMeeting, DecisionForm, FindingsList, PressReleaseV1, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
 
 type Progress = { user_id: string; full_name: string | null; role: string | null; answered: number; submitted: boolean };
 
@@ -25,17 +25,20 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
   if (!phase) notFound();
   const round = phase.round;
 
-  const [{ data: progressRaw }, { data: rows }, { data: docs }, { data: members }, { data: gates }, { data: votes }, { data: run }, { count: phaseQuestions }] = await Promise.all([
+  const [{ data: progressRaw }, { data: rows }, { data: docs }, { data: members }, { data: gates }, { data: votes }, { data: run }, { count: phaseQuestions }, { data: phaseTasks }, { data: finalDoc }, { data: reportRun }] = await Promise.all([
     supabase.rpc("phase_progress", { v: ventureId, p: phaseNumber }),
     supabase.from("consolidation_rows").select("*, content_questions(prompt, section, position)").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
     supabase.from("consolidated_docs").select("kind, data, source, confirmed_by").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
     supabase.from("venture_members").select("id, user_id, full_name").eq("venture_id", ventureId).eq("status", "active").order("created_at"),
     supabase.from("content_gate_items").select("id, text").eq("version_id", venture.content_version_id!).eq("phase_number", phaseNumber).order("position"),
     supabase.from("gate_votes").select("gate_item_id, user_id, accepted, comment").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round),
-    supabase.from("ai_runs").select("id, status, step, error, mock, cost_usd").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("ai_runs").select("id, status, step, error, mock, cost_usd").eq("venture_id", ventureId).eq("phase_number", phaseNumber).eq("round", round).eq("kind", "consolidation").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     phase.round_question_ids
       ? Promise.resolve({ count: phase.round_question_ids.length })
       : supabase.from("content_questions").select("id", { count: "exact", head: true }).eq("version_id", venture.content_version_id!).eq("phase_number", phaseNumber),
+    supabase.from("tasks").select("title, question_id, status, due_date, assignee_member_id, assignee_text").eq("venture_id", ventureId).eq("phase_number", phaseNumber),
+    supabase.from("consolidated_docs").select("data").eq("venture_id", ventureId).eq("phase_number", 5).eq("kind", "final_report").order("round", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("ai_runs").select("id, status, step, error, mock, cost_usd").eq("venture_id", ventureId).eq("phase_number", 5).eq("kind", "final_report").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const progress = (progressRaw ?? []) as Progress[];
   const doc = (k: string) => docs?.find((d) => d.kind === k);
@@ -51,6 +54,14 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
   const canConsolidate = phase.status === "open" && (allSubmitted || deadlinePassed);
   const base = `/i/${ventureId}/fase/${phaseNumber}`;
   const spec = PHASES[phaseNumber];
+  const openTasks = (phaseTasks ?? []).filter((t) => t.status === "todo" || t.status === "doing");
+  const openTaskQs = new Set(openTasks.map((t) => t.question_id).filter(Boolean));
+  const pendingCount = sortedRows.filter(isOpenRow).length;
+  const voters = (members ?? []).filter((m) => participants.includes(m.user_id));
+  const gateUnanimous = (gates ?? []).every((g) => voters.every((m) => votes?.some((x) => x.gate_item_id === g.id && x.user_id === m.user_id && x.accepted)));
+  const memberOpts = (members ?? []).map((m) => ({ id: m.id, user_id: m.user_id, name: m.full_name ?? "" }));
+  const findings = doc("findings")?.data as Findings | undefined;
+  const report = finalDoc?.data as { recommendation?: { decision: string; summary: string } } | undefined;
 
   return (
     <>
@@ -58,7 +69,10 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
       <div>
         <p className="text-sm font-bold text-blue">Panel del Consolidador{round > 1 ? ` · ronda ${round}` : ""}</p>
         <h1 className="text-2xl font-black text-navy">{spec.title}</h1>
-        <p className="text-sm text-muted-foreground">Estado: <strong>{STATUS[phase.status]}</strong> · Entrega: {fmtDate(phase.due_at, tz)} · Reunión: {fmtDate(phase.meeting_at, tz)}</p>
+        <p className="text-sm text-muted-foreground">Estado: <strong>{STATUS[phase.status]}</strong> · Entrega: {fmtDate(phase.due_at, tz)} · Reunión{round > 1 ? " de validación" : ""}: {fmtDate(phase.meeting_at, tz)}</p>
+        {sortedRows.length > 0 && (phase.status === "consolidating" || phase.status === "published") && (
+          <p className="mt-1 text-sm font-bold">Ronda {round}: quedan {pendingCount} de {sortedRows.length} pendientes{pendingCount === 0 && gateUnanimous && phaseNumber < 5 ? " · ✔ Listo para cerrar la fase" : ""}</p>
+        )}
       </div>
 
       {venture.is_test && <TestTools ventureId={ventureId} phase={phaseNumber} status={phase.status} aiMock={venture.ai_mock} aiAvailable={!!process.env.ANTHROPIC_API_KEY && process.env.AI_MOCK !== "1"} />}
@@ -124,7 +138,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             rows={sortedRows.map((r) => ({
               id: r.id, prompt: r.content_questions.prompt, section: r.content_questions.section, status: r.status, difference_kind: r.difference_kind,
               candidate_agreement: r.candidate_agreement, agreement: r.agreement, quality_alerts: r.quality_alerts, suggested_tags: r.suggested_tags,
-              person_summaries: r.person_summaries, source: r.source, confirmed: !!r.confirmed_by,
+              person_summaries: r.person_summaries, source: r.source, confirmed: !!r.confirmed_by, tag_dispute: r.tag_dispute, dispute_resolution: r.dispute_resolution,
             }))}
             coherence={(doc("coherence")?.data.items ?? []) as { press_release_quote: string; answer_quote: string; who: string; note: string }[]}
           />
@@ -146,14 +160,16 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
         <BlockSummaries items={(doc("block_summaries")?.data.items ?? []) as BlockSummary[]} source={doc("block_summaries")?.source ?? "auto"} />
       )}
 
+      {findings && (phase.status === "consolidating" || phase.status === "published") && <FindingsList f={findings} />}
+
       {(phase.status === "consolidating" || phase.status === "published") && ((doc("proposed_tasks")?.data.items ?? []) as unknown[]).length > 0 && (
-        <ProposedTasks ventureId={ventureId} phase={phaseNumber} members={(members ?? []).map((m) => ({ id: m.id, name: m.full_name ?? "" }))}
-          items={(doc("proposed_tasks")?.data.items ?? []) as { question_id: string; title: string; detail: string; suggested_owner?: string }[]} source={doc("proposed_tasks")?.source ?? "auto"}
-          defaultDue={phase.meeting_at?.slice(0, 10)} />
+        <ProposedTasks ventureId={ventureId} phase={phaseNumber} members={memberOpts}
+          items={(doc("proposed_tasks")?.data.items ?? []) as ProposedTask[]} source={doc("proposed_tasks")?.source ?? "auto"}
+          existing={(phaseTasks ?? []).map((t) => ({ title: t.title, question_id: t.question_id }))} />
       )}
 
       {phaseNumber === 1 && (phase.status === "consolidating" || phase.status === "published") && (
-        <PressReleaseV1 ventureId={ventureId} initial={(doc("press_release_v1")?.data as never) ?? null} />
+        <PressReleaseV1 ventureId={ventureId} initial={(doc("press_release_v1")?.data as never) ?? null} source={doc("press_release_v1")?.source} />
       )}
 
       {phase.status === "consolidating" && (sortedRows.length > 0 || blocksOnly) && (
@@ -174,18 +190,26 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
             <Link href={`${base}/acta`} className={buttonVariants({ variant: "outline" })}>Acta (PDF / Word / CSV)</Link>
           </div>
           {phaseNumber === 5 ? (
-            <DecisionForm ventureId={ventureId} />
+            <>
+              <div className="space-y-2 rounded-lg border p-3">
+                <p className="text-sm font-bold">Informe final de Claude (recomendación GO / AJUSTAR / NO-GO)</p>
+                <p className="text-xs text-muted-foreground">Claude lee los acuerdos, tareas, evidencias, votos y el comunicado v1 de todo el proceso. Es una recomendación: el equipo decide.</p>
+                <AiConsolidate ventureId={ventureId} phase={5} kind="final_report" lastRun={reportRun ?? null} />
+                {finalDoc && <Link href={`${base}/informe`} className={buttonVariants({ variant: "outline" })}>Ver informe final (imprimible)</Link>}
+              </div>
+              <DecisionForm ventureId={ventureId} recommendation={report?.recommendation ?? null} />
+            </>
           ) : (
             <>
               {(gates ?? []).length === 0 && <p className="text-sm">Esta fase no tiene casillas de puerta: ciérrala cuando el equipo haya revisado las respuestas.</p>}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead><tr><th className="p-1">Casilla</th>{(members ?? []).filter((m) => participants.includes(m.user_id)).map((m) => <th key={m.id} className="p-1">{m.full_name}</th>)}</tr></thead>
+                  <thead><tr><th className="p-1">Casilla</th>{voters.map((m) => <th key={m.id} className="p-1">{m.full_name}</th>)}</tr></thead>
                   <tbody>
                     {(gates ?? []).map((g) => (
                       <tr key={g.id} className="border-t">
                         <td className="p-1">{g.text}</td>
-                        {(members ?? []).filter((m) => participants.includes(m.user_id)).map((m) => {
+                        {voters.map((m) => {
                           const v = votes?.find((x) => x.gate_item_id === g.id && x.user_id === m.user_id);
                           return <td key={m.id} className="p-1 font-bold" title={v?.comment}>{!v ? "— sin votar" : v.accepted ? "☑ Acepta" : `☐ Falta: ${v.comment}`}</td>;
                         })}
@@ -194,14 +218,11 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-col gap-3">
-                <ActionButton action={closePhase.bind(null, ventureId, phaseNumber)} label={`Cerrar ${phaseNumber === 0 ? "Preparación" : `Fase ${phaseNumber}`}`} variant="gold" size="xl" />
-                {!blocksOnly && (
-                  <NewRoundForm ventureId={ventureId} phase={phaseNumber}
-                    questions={sortedRows.map((r) => ({ id: r.question_id, prompt: r.content_questions.prompt, pending: r.status !== "coinciden" && !r.agreement }))} />
-                )}
-                <ActionButton action={closePhase.bind(null, ventureId, phaseNumber)} label="Forzar cierre" variant="destructive" reasonLabel="Motivo del cierre forzado (queda registrado)" />
-              </div>
+              <CloseMeeting ventureId={ventureId} phase={phaseNumber} round={round} blocksOnly={blocksOnly}
+                questions={sortedRows.map((r) => ({ id: r.question_id, prompt: r.content_questions.prompt, preselect: isOpenRow(r) || openTaskQs.has(r.question_id) }))}
+                pendingCount={pendingCount} total={sortedRows.length} gateUnanimous={gateUnanimous}
+                openTasks={openTasks.map((t) => ({ title: t.title, due: t.due_date }))}
+                tasksMissing={openTasks.filter((t) => !(t.assignee_member_id || t.assignee_text?.trim()) || !t.due_date).map((t) => t.title)} />
             </>
           )}
         </section>

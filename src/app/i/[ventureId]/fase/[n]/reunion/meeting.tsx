@@ -8,13 +8,15 @@ import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { BlockType, ConsolidationState, Tag } from "@/method/blueprint";
+import { onlyMethods, type BlockType, type ConsolidationState, type Tag } from "@/method/blueprint";
+import type { ProposedTask } from "@/lib/consolidate";
 import { BlockEditor } from "@/components/block-editor";
 import { confirmRow, createTask, sendMeetingSummary } from "../phase-actions";
 
 type Point = {
   rowId: string | null; questionId: string; prompt: string; status: ConsolidationState; kind: "dato" | "decision" | null;
   agreement: string; agreed: boolean; stars: number; answers: { name: string; body: string; tag: Tag | null }[];
+  dispute: boolean; resolution: "dato" | "decision" | null; proposal: ProposedTask | null;
 };
 
 type MeetingBlock = { id: string; type: string; title: string; config: Record<string, unknown>; responses: { name: string; data: Record<string, unknown> }[] };
@@ -119,7 +121,8 @@ function PointEditor({ ventureId, phase, p, members, canEdit }: { ventureId: str
   const router = useRouter();
   const [kind, setKind] = useState(p.kind);
   const [agreement, setAgreement] = useState(p.agreement);
-  const [task, setTask] = useState({ title: `Averiguar: ${p.prompt.slice(0, 80)}`, owner: "", free: "", due: "" });
+  const [resolution, setResolution] = useState(p.resolution);
+  const [task, setTask] = useState({ title: p.proposal?.title ?? `Averiguar: ${p.prompt.slice(0, 80)}`, owner: "", free: "", due: p.proposal?.suggested_due_date ?? "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const save = (patch: Parameters<typeof confirmRow>[2]) => start(async () => {
@@ -136,9 +139,24 @@ function PointEditor({ ventureId, phase, p, members, canEdit }: { ventureId: str
       </div>
       <h3 id="pt-title" className="text-xl font-black text-navy">{p.prompt}</h3>
       <ul className="space-y-1 text-sm">{p.answers.map((a) => <li key={a.name}><TagChip tag={a.tag} /> <strong>{a.name}:</strong> {a.body || "(sin respuesta)"}</li>)}</ul>
+      {p.dispute && (
+        <fieldset className="rounded-lg border border-orange/40 p-3">
+          <legend className="px-1 text-sm font-bold text-orange">⚖ Clasificación en disputa: unos lo etiquetaron [D] y otros [C]/[H]/[P]</legend>
+          {canEdit ? (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {(["decision", "dato"] as const).map((k) => (
+                <Button key={k} variant={resolution === k ? "default" : "outline"} aria-pressed={resolution === k} disabled={pending}
+                  onClick={() => { setResolution(k); setKind(k); save({ dispute_resolution: k }); }}>
+                  {k === "decision" ? "Se queda como decisión" : "Se vuelve dato por validar"}
+                </Button>
+              ))}
+            </div>
+          ) : <p className="text-sm">{resolution ? (resolution === "dato" ? "Se volvió dato por validar." : "Se quedó como decisión.") : "El equipo lo decide en la reunión."}</p>}
+        </fieldset>
+      )}
       {canEdit && (
         <>
-          <fieldset>
+          {!p.dispute && <fieldset>
             <legend className="text-sm font-bold">¿Es un dato que se puede averiguar o una decisión que debemos tomar?</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {(["dato", "decision"] as const).map((k) => (
@@ -148,12 +166,12 @@ function PointEditor({ ventureId, phase, p, members, canEdit }: { ventureId: str
                 </Button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           <label className="block text-sm font-bold">Acuerdo o decisión registrada
             <Textarea rows={2} value={agreement} onChange={(e) => setAgreement(e.target.value)} placeholder="Qué acordamos, o quién decide y cuándo" />
           </label>
           <Button disabled={pending || !agreement.trim()} onClick={() => save({ agreement: agreement.trim() })}>Registrar acuerdo</Button>
-          {(kind === "dato" || p.status === "nadie_sabe") && (
+          {(p.dispute ? resolution === "dato" : kind === "dato" || p.status === "nadie_sabe" || p.status === "incompleto") && (
             <div className="space-y-2 rounded-lg border border-dashed p-3">
               <p className="text-sm font-bold">Crear tarea (responsable y fecha)</p>
               <Input aria-label="Título de la tarea" value={task.title} onChange={(e) => setTask({ ...task, title: e.target.value })} />
@@ -165,7 +183,11 @@ function PointEditor({ ventureId, phase, p, members, canEdit }: { ventureId: str
                 <Input aria-label="Fecha de la tarea" type="date" value={task.due} onChange={(e) => setTask({ ...task, due: e.target.value })} />
               </div>
               <Button variant="outline" disabled={pending} onClick={() => start(async () => {
-                const r = await createTask(ventureId, { phase, title: task.title, assignee_member_id: task.owner || null, assignee_text: task.owner ? null : task.free, due_date: task.due || null, question_id: p.questionId });
+                const r = await createTask(ventureId, {
+                  phase, title: task.title, detail: p.proposal?.detail, done_criteria: p.proposal?.done_criteria, methods: onlyMethods(p.proposal?.methods),
+                  assignee_member_id: task.owner || null, assignee_text: task.owner ? null : task.free, due_date: task.due || null, question_id: p.questionId,
+                  source: "human",
+                });
                 setMsg(r.ok ? "✔ Tarea creada" : `⚠ ${r.error}`);
               })}>Crear tarea</Button>
             </div>

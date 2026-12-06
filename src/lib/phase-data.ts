@@ -1,12 +1,26 @@
 // Loads a phase's questions/answers/participants and writes deterministic consolidation proposals.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { blockTasks, buildAgenda, consolidateQuestion, gateReadiness, proposeTasks, REVIEW_CHECKLIST, summarizeBlocks, type BlockSummary, type CAnswer, type CPerson, type CQuestion, type CRow } from "@/lib/consolidate";
+import { blockTasks, buildAgenda, buildFindings, consolidateQuestion, gateReadiness, proposeTasks, REVIEW_CHECKLIST, summarizeBlocks, type BlockSummary, type CAnswer, type CPerson, type CQuestion, type CRow } from "@/lib/consolidate";
 
 export type PhaseData = {
   versionId: string; round: number; questions: CQuestion[]; people: CPerson[]; answers: CAnswer[];
   blocks: { id: string; block_type: string; title: string; config: Record<string, unknown> }[];
   blockResponses: { block_id: string; user_id: string; data: Record<string, unknown> }[];
+  /** results of the tasks linked to these questions (validation rounds show and use them) */
+  taskResults: TaskResult[];
 };
+export type TaskResult = { question_id: string; title: string; status: string; result_summary: string | null; evidence: string | null; done_criteria: string | null };
+
+/** Tasks linked to questions, with what they found. */
+export async function loadTaskResults(db: SupabaseClient, ventureId: string, questionIds: string[]): Promise<TaskResult[]> {
+  if (!questionIds.length) return [];
+  const { data } = await db.from("tasks").select("question_id, title, status, result_summary, evidence_url, evidence_path, done_criteria")
+    .eq("venture_id", ventureId).in("question_id", questionIds).order("created_at");
+  return (data ?? []).map((t) => ({
+    question_id: t.question_id as string, title: t.title, status: t.status, result_summary: t.result_summary, done_criteria: t.done_criteria,
+    evidence: t.evidence_url ?? (t.evidence_path ? "archivo adjunto" : null),
+  }));
+}
 
 /** `db` must be able to read the answers (Consolidator while consolidating, members once published, or service role). */
 export async function loadPhaseData(db: SupabaseClient, ventureId: string, phase: number, round?: number): Promise<PhaseData> {
@@ -25,14 +39,16 @@ export async function loadPhaseData(db: SupabaseClient, ventureId: string, phase
     db.from("block_responses").select("block_id, user_id, data, submitted_at").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", r),
   ]);
   const submitted = (answers ?? []).filter((a) => a.submitted_at); // drafts of non-submitted people never count
+  const questions = (qs ?? []).filter((q) => !ids || ids.includes(q.id));
   return {
     versionId: v.content_version_id,
     round: r,
-    questions: (qs ?? []).filter((q) => !ids || ids.includes(q.id)),
+    questions,
     people: (members ?? []).map((m) => ({ user_id: m.user_id, name: m.full_name ?? "Participante" })),
     answers: submitted as CAnswer[],
     blocks: r === 1 ? blocks ?? [] : [],
     blockResponses: (br ?? []).filter((b) => b.submitted_at),
+    taskResults: r > 1 ? await loadTaskResults(db, ventureId, questions.map((q) => q.id)) : [],
   };
 }
 
@@ -43,8 +59,9 @@ export function computeDeterministic(d: PhaseData, phase: number) {
     rows,
     blockSummaries,
     agenda: buildAgenda(phase, d.questions, rows),
-    tasks: [...proposeTasks(d.questions, rows, d.answers), ...blockTasks(blockSummaries)],
+    tasks: [...proposeTasks(d.questions, rows, d.answers, d.people), ...blockTasks(blockSummaries)],
     readiness: gateReadiness(rows),
+    findings: buildFindings(d.questions, rows, d.answers, d.people),
   };
 }
 
@@ -67,6 +84,7 @@ export async function writeProposals(
     { kind: "gate_readiness", data: { status: out.readiness } },
     { kind: "coherence", data: { items: out.coherence ?? [] } },
     { kind: "block_summaries", data: { items: out.blockSummaries } },
+    { kind: "findings", data: out.findings },
   ];
   const { data: existing } = await db.from("consolidated_docs").select("kind").eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round).eq("kind", "review_checklist");
   if (!existing?.length) docs.push({ kind: "review_checklist", data: { items: REVIEW_CHECKLIST.map((label) => ({ label, done: false })) } as never });

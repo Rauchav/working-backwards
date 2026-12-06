@@ -61,7 +61,7 @@ export function whatNow(s: WhatNowInput): WhatNowCard {
   if (p.status === "locked") {
     if (!cons) return { title: `Espera la apertura de ${p.number === 0 ? "la Preparación" : `la Fase ${p.number}`}`, steps: ["El Consolidador la abrirá cuando el equipo esté listo. Te llegará un correo."] };
     const steps = [];
-    if (!s.scheduleSet) steps.push("Define el calendario: apertura, fecha límite y reunión de cada fase (entrega ≥48 h antes de la reunión).");
+    if (!s.scheduleSet) steps.push(`Define la fecha límite y la reunión de ${p.number === 0 ? "la Preparación" : `la Fase ${p.number}`} (entrega ≥48 h antes de la reunión). Las fases siguientes se agendan al cerrar cada reunión.`);
     if (s.pendingApprovals) steps.push(`Aprueba ${s.pendingApprovals} pedido(s) de ingreso pendiente(s).`);
     if (s.committedCount < s.minCommitted) steps.push(`Faltan participantes comprometidos: ${s.committedCount} de ${s.minCommitted}. Comparte el enlace de invitación.`);
     if (!steps.length) steps.push(`Todo listo: abre ${p.number === 0 ? "la Preparación" : `la Fase ${p.number}`}.`);
@@ -107,7 +107,7 @@ export function whatNow(s: WhatNowInput): WhatNowCard {
   if (cons) {
     return {
       title: "Reunión y cierre de la fase",
-      steps: ["Registra acuerdos y crea tareas con responsable y fecha en cada “Nadie sabe”.", "Cuando todos marquen todas las casillas de la puerta: Cerrar fase. Si no, abre una ronda corta."],
+      steps: ["Registra acuerdos y crea las tareas propuestas con responsable y fecha.", "Al final, pulsa Cerrar reunión: confirma tareas y define la siguiente reunión (de validación si quedan pendientes; si no, la de la fase siguiente)."],
       action: { label: "Abrir panel del Consolidador", href: `${phaseHref}/panel` },
     };
   }
