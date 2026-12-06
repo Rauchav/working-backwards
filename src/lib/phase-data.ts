@@ -1,3 +1,4 @@
+import { openDoubts, prepDoubts, type DoubtItem } from "@/lib/doubts";
 // Loads a phase's questions/answers/participants and writes deterministic consolidation proposals.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { blockTasks, buildAgenda, buildFindings, consolidateQuestion, gateReadiness, proposeTasks, REVIEW_CHECKLIST, summarizeBlocks, type BlockSummary, type CAnswer, type CPerson, type CQuestion, type CRow } from "@/lib/consolidate";
@@ -93,4 +94,16 @@ export async function writeProposals(
     { onConflict: "venture_id,phase_number,round,kind" },
   );
   if (error) throw new Error(error.message);
+}
+
+/** Doubts of the Preparation: answers per phase (latest round of each) and the ones still open. */
+export async function loadDoubts(db: SupabaseClient, ventureId: string) {
+  const [{ data: prep }, { data: docs }] = await Promise.all([
+    db.from("consolidated_docs").select("data").eq("venture_id", ventureId).eq("phase_number", 0).eq("kind", "block_summaries").order("round", { ascending: false }).limit(1).maybeSingle(),
+    db.from("consolidated_docs").select("phase_number, round, data").eq("venture_id", ventureId).eq("kind", "doubt_answers").order("round", { ascending: false }),
+  ]);
+  const byPhase = new Map<number, DoubtItem[]>();
+  for (const d of docs ?? []) if (!byPhase.has(d.phase_number)) byPhase.set(d.phase_number, (d.data as { items?: DoubtItem[] }).items ?? []);
+  const all = prepDoubts(((prep?.data as { items?: BlockSummary[] })?.items) ?? []);
+  return { all, byPhase, open: openDoubts(all, [...byPhase.values()]) };
 }

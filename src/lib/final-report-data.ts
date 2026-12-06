@@ -1,6 +1,7 @@
 // Final report types and the citation filter (pure: unit-tested). Whatever cannot be cited is dropped.
 export type Source = { id: string; label: string; text: string };
-export type Dossier = { sources: Source[]; press: Record<string, string>; pressConfirmed: boolean };
+export type DoubtSummary = { text: string; raised_by: string[]; answer: string | null; phase: number | null };
+export type Dossier = { sources: Source[]; press: Record<string, string>; pressConfirmed: boolean; doubts?: DoubtSummary[] };
 type Cited = { text: string; sources: string[] };
 export type Verdict = "confirmado" | "solo_hipotesis" | "sin_dato";
 export type FinalReport = {

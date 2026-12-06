@@ -1,7 +1,7 @@
 import "server-only";
 // Data for the phase minutes ("acta") and its CSV / Word exports. Uses the caller's RLS client.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadPhaseData } from "@/lib/phase-data";
+import { loadDoubts, loadPhaseData } from "@/lib/phase-data";
 import { CONSOLIDATION_STATES, METHODS, PHASES, TAGS, type BlockType, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
 import { blockLines } from "@/lib/block-text";
 import type { BlockData } from "@/lib/validation";
@@ -22,7 +22,12 @@ export async function loadMinutes(db: SupabaseClient, ventureId: string, phase: 
     db.from("consolidated_docs").select("data").eq("venture_id", ventureId).eq("phase_number", 5).eq("kind", "decision").maybeSingle(),
   ]);
   const name = (uid: string) => data.people.find((p) => p.user_id === uid)?.name ?? "";
+  const dq = phase >= 1 ? await loadDoubts(db, ventureId) : null;
   return {
+    doubts: dq && dq.all.length ? {
+      answered: (dq.byPhase.get(phase) ?? []).filter((i) => i.status === "confirmed").map((i) => ({ text: i.text, by: i.raised_by.join(", "), answer: i.answer, source: i.sources.map((x) => x.label).join(" · ") })),
+      open: dq.open.map((d) => ({ text: d.text, by: d.raised_by.join(", ") })),
+    } : null,
     idea: v.name, phaseTitle: PHASES[phase].title, round, phase: ph, people: data.people.map((p) => p.name),
     questions: data.questions.map((q) => {
       const r = rows?.find((x) => x.question_id === q.id);
@@ -67,6 +72,7 @@ ${m.questions.length ? "" : "<p>Esta fase solo tiene bloques.</p>"}<h2>Preguntas
 ${m.questions.map((q) => `<tr><td>${esc(q.prompt)}</td><td>${esc(q.state)}${q.kind ? ` (${esc(q.kind)})` : ""}</td><td>${esc(q.agreement)}</td></tr>`).join("")}</table>
 ${m.blocks.length ? `<h2>Bloques</h2>${m.blocks.map((b) => `<h3>${esc(b.title)}</h3>${b.responses.map((r) => `<p><strong>${esc(r.name)}</strong></p><ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`).join("")}`).join("")}` : ""}
 <h2>Puerta</h2><ul>${m.gate.map((g) => `<li>${esc(g.text)}: ${esc(g.votes.join("; ") || "sin votos")}</li>`).join("")}</ul>
+${m.doubts ? `<h2>Dudas de la Preparación</h2>${m.doubts.answered.map((d) => `<p><strong>${esc(d.text)}</strong> (${esc(d.by)})<br>Respuesta: ${esc(d.answer)}<br><em>Fuente: ${esc(d.source)}</em></p>`).join("") || "<p>Ninguna respondida en esta fase.</p>"}${m.doubts.open.length ? `<p>Siguen abiertas:</p><ul>${m.doubts.open.map((d) => `<li>${esc(d.text)} (${esc(d.by)})</li>`).join("")}</ul>` : ""}` : ""}
 <h2>Tareas</h2><ul>${m.tasks.map((t) => `<li>${esc(t.title)} — ${esc(t.who || "sin responsable")} — ${esc(t.due || "sin fecha")} — ${esc(t.status)}${t.methods ? ` — medio: ${esc(t.methods)}` : ""}</li>`).join("")}</ul>
 </body></html>`;
 }

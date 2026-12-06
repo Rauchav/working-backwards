@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CONSOLIDATION_STATES, DECISIONS, METHODS, METHOD_KEYS, onlyMethods, type ConsolidationState, type Method, type Tag } from "@/method/blueprint";
-import { closePhase, confirmRow, createTask, createTasks, newRound, recordDecision, savePressReleaseV1, toggleChecklist } from "../phase-actions";
+import { closePhase, confirmRow, createTask, createTasks, newRound, recordDecision, reviewDoubt, savePressReleaseV1, toggleChecklist } from "../phase-actions";
+import type { Doubt, DoubtItem } from "@/lib/doubts";
 import { meetingWarning } from "@/lib/schedule";
 import type { Findings, PressProvenance, ProposedTask } from "@/lib/consolidate";
 import { BlockEditor } from "@/components/block-editor";
@@ -403,5 +404,53 @@ function Provenance({ p }: { p?: PressProvenance }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+/** Doubts of the Preparation that this phase's data answers (Claude proposes, the Consolidator confirms) and the ones still open. */
+export function DoubtReview({ ventureId, phase, items, open, published }: { ventureId: string; phase: number; items: DoubtItem[]; open: Doubt[]; published: boolean }) {
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="doubts">
+      <h2 id="doubts" className="text-lg font-black text-navy">Dudas de la Preparación</h2>
+      <p className="text-sm">Claude propone respuestas solo para las dudas que los datos ya acordados o validados responden, citando la fuente. Al confirmar, quien planteó la duda recibe un correo{published ? "" : " cuando se publique la matriz"}.</p>
+      {items.length === 0 && <p className="text-sm text-muted-foreground">En esta fase no hay dudas que se puedan responder con los datos confirmados.</p>}
+      <ul className="space-y-3">{items.map((i) => <DoubtRow key={i.key} ventureId={ventureId} phase={phase} i={i} />)}</ul>
+      {open.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Siguen abiertas ({open.length})</summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5">{open.map((d) => <li key={d.key}>{d.text} <span className="text-xs text-muted-foreground">— {d.raised_by.join(", ")}{d.origin_phase ? ` · se profundiza en la Fase ${d.origin_phase}` : ""}</span></li>)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function DoubtRow({ ventureId, phase, i }: { ventureId: string; phase: number; i: DoubtItem }) {
+  const router = useRouter();
+  const [answer, setAnswer] = useState(i.answer);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const act = (status: "confirmed" | "discarded") => start(async () => {
+    const r = await reviewDoubt(ventureId, phase, i.key, status, answer);
+    setErr(r.ok ? null : r.error);
+    router.refresh();
+  });
+  return (
+    <li className={`rounded-lg border p-3 text-sm ${i.status === "discarded" ? "opacity-60" : ""}`}>
+      <p className="font-semibold">“{i.text}” <span className="text-xs font-normal text-muted-foreground">— planteada por {i.raised_by.join(", ") || "—"}</span></p>
+      {i.status === "proposed" ? (
+        <div className="mt-2 space-y-2">
+          <Textarea aria-label="Respuesta" rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={pending} onClick={() => act("confirmed")}>Confirmar respuesta</Button>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => act("discarded")}>Aún no se puede responder</Button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-1">{i.status === "confirmed" ? <><strong>✔ Respuesta:</strong> {i.answer}{i.notified ? " · correo enviado" : ""}</> : "Descartada: sigue abierta."}</p>
+      )}
+      <p className="mt-1 text-xs text-muted-foreground">Fuente: {i.sources.map((x) => x.label).join(" · ")}</p>
+      {err && <p className="text-sm font-semibold text-red">⚠ {err}</p>}
+    </li>
   );
 }

@@ -10,6 +10,7 @@ import { BLOCK_TYPES, METHOD_KEYS, METHODS, PHASES, onlyMethods, type BlockType,
 import { blockLines } from "@/lib/block-text";
 import type { BlockData } from "@/lib/validation";
 import { notify } from "@/lib/notify";
+import { mergeDoubtItems, openDoubts, prepDoubts, validDoubtAnswer, type DoubtItem, type DoubtSource } from "@/lib/doubts";
 
 export const STEP_LABELS = [
   "Chequeo determinista",
@@ -18,6 +19,7 @@ export const STEP_LABELS = [
   "Comunicado consolidado (Fase 1)",
   "Resumen de bloques (dudas → fase y tareas)",
   "Plan por pendiente (medio, responsable, fecha), agenda y puerta",
+  "Dudas de la Preparación: ¿ya se pueden responder?",
   "Guardar la propuesta",
 ];
 const DONE = STEP_LABELS.length;
@@ -166,6 +168,9 @@ export async function runNextStep(db: SupabaseClient, run: { id: string; venture
     }
     step = 6;
   } else if (step === 6) {
+    if (phase >= 1) await answerDoubts(db, v, phase, round, data, state.det!.rows, run.mock, add, fail);
+    step = 7;
+  } else if (step === 7) {
     const det = state.det!;
     const order = state.extra?.agendaOrder;
     const agenda = order?.length
@@ -435,4 +440,63 @@ function mergeBlocks(base: BlockSummary[], data: PhaseData, out: z.infer<typeof 
       points: points.length ? points : b.points,
     };
   });
+}
+
+const DoubtsSchema = z.object({ answers: z.array(z.object({ doubt: z.number().int(), answer: z.string(), sources: z.array(z.string()) })) });
+
+/**
+ * Doubts of the Preparation that the team's confirmed data already answers: agreements (and this phase's "coinciden"),
+ * and finished tasks with their result. Only answers that cite a real source are kept; the Consolidator confirms them.
+ */
+async function answerDoubts(
+  db: SupabaseClient, v: string, phase: number, round: number, data: PhaseData, rows: CRow[], mock: boolean,
+  add: (r: { inTok: number; outTok: number; cost: number }) => void, fail: (m: string) => void,
+) {
+  const [{ data: prep }, { data: done }, { data: agreed }, { data: tasks }, { data: mine }] = await Promise.all([
+    db.from("consolidated_docs").select("data").eq("venture_id", v).eq("phase_number", 0).eq("kind", "block_summaries").order("round", { ascending: false }).limit(1).maybeSingle(),
+    db.from("consolidated_docs").select("data").eq("venture_id", v).eq("kind", "doubt_answers"),
+    db.from("consolidation_rows").select("id, phase_number, agreement, content_questions(prompt)").eq("venture_id", v).lte("phase_number", phase).not("agreement", "is", null),
+    db.from("tasks").select("id, title, result_summary").eq("venture_id", v).in("status", ["done", "verified"]).not("result_summary", "is", null),
+    db.from("consolidated_docs").select("data").eq("venture_id", v).eq("phase_number", phase).eq("round", round).eq("kind", "doubt_answers").maybeSingle(),
+  ]);
+  const open = openDoubts(prepDoubts(((prep?.data as { items?: BlockSummary[] })?.items) ?? []), (done ?? []).map((d) => ((d.data as { items?: DoubtItem[] }).items ?? [])));
+  if (!open.length) return;
+  const prompt = (id: string) => data.questions.find((q) => q.id === id)?.prompt ?? "";
+  const src: (DoubtSource & { text: string })[] = [
+    ...(agreed ?? []).map((a) => ({ id: `Q-${a.id.slice(0, 8)}`, label: `Fase ${a.phase_number} · ${((a.content_questions as unknown as { prompt: string } | null)?.prompt ?? "").slice(0, 100)}`, text: a.agreement as string })),
+    ...rows.filter((r) => r.status === "coinciden" && r.candidate_agreement && !r.tag_dispute)
+      .map((r) => ({ id: `C-${r.question_id.slice(0, 8)}`, label: `Fase ${phase} · ${prompt(r.question_id).slice(0, 100)} (todos coinciden)`, text: r.candidate_agreement! })),
+    ...(tasks ?? []).map((t) => ({ id: `T-${t.id.slice(0, 8)}`, label: `Tarea · ${t.title.slice(0, 100)}`, text: t.result_summary as string })),
+  ];
+  if (!src.length) return;
+  let proposals: DoubtItem[] = [];
+  const item = (i: number, answer: string, sources: DoubtSource[]): DoubtItem => ({
+    key: open[i].key, text: open[i].text, raised_by: open[i].raised_by, origin_phase: open[i].origin_phase, answer, sources, status: "proposed", notified: false,
+  });
+  if (mock) {
+    proposals = [item(0, `[simulado] Respuesta de prueba basada en: ${src[0].text.slice(0, 120)}`, [{ id: src[0].id, label: src[0].label }])];
+  } else {
+    const r = await structuredCall({
+      system: SYSTEM_RULES, schema: DoubtsSchema, maxTokens: 6000,
+      user: `Al preparar la idea, los socios anotaron dudas. Con los datos que el equipo ya acordó o validó (fuentes), responde SOLO las dudas que esas fuentes responden de forma concreta.
+Para cada una: doubt (número de la duda), answer (respuesta concreta en 1 a 3 frases, sin inventar nada que no esté en las fuentes) y sources (ids exactos de las fuentes usadas). Si una duda no se puede responder con las fuentes, no la incluyas.
+
+Dudas abiertas:
+${open.map((d, i) => `${i}. ${asData("duda", `${d.text}${d.why ? ` (por qué importa: ${d.why})` : ""}`)}`).join("\n")}
+
+Fuentes:
+${src.map((x) => `<fuente id="${x.id}">${asData("dato", `${x.label} — ${x.text}`)}</fuente>`).join("\n")}`,
+    });
+    add(r);
+    if (!r.ok) return fail(`dudas de la Preparación: ${r.error}`);
+    proposals = r.data.answers.flatMap((a) => {
+      const cited = open[a.doubt] ? validDoubtAnswer(a, src.map(({ id, label }) => ({ id, label }))) : null;
+      return cited ? [item(a.doubt, a.answer.trim(), cited)] : [];
+    });
+  }
+  const items = mergeDoubtItems(((mine?.data as { items?: DoubtItem[] })?.items) ?? [], proposals);
+  await db.from("consolidated_docs").upsert(
+    { venture_id: v, phase_number: phase, round, kind: "doubt_answers", data: { items }, source: "claude", updated_at: new Date().toISOString() },
+    { onConflict: "venture_id,phase_number,round,kind" },
+  );
 }

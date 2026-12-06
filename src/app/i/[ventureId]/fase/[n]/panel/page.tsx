@@ -10,7 +10,8 @@ import { BlockSummaries } from "@/components/block-summaries";
 import { cn } from "@/lib/utils";
 import { consolidateManual, publishMatrix, remind, reopenSubmission } from "../phase-actions";
 import { AiConsolidate } from "./ai-consolidate";
-import { Checklist, CloseMeeting, DecisionForm, FindingsList, PressReleaseV1, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
+import { loadDoubts } from "@/lib/phase-data";
+import { Checklist, CloseMeeting, DecisionForm, DoubtReview, FindingsList, PressReleaseV1, ProposedTasks, ReviewRows, TestTools } from "./panel-client";
 
 type Progress = { user_id: string; full_name: string | null; role: string | null; answered: number; submitted: boolean };
 
@@ -61,6 +62,7 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
   const gateUnanimous = (gates ?? []).every((g) => voters.every((m) => votes?.some((x) => x.gate_item_id === g.id && x.user_id === m.user_id && x.accepted)));
   const memberOpts = (members ?? []).map((m) => ({ id: m.id, user_id: m.user_id, name: m.full_name ?? "" }));
   const findings = doc("findings")?.data as Findings | undefined;
+  const doubts = phaseNumber >= 1 && (phase.status === "consolidating" || phase.status === "published") ? await loadDoubts(supabase, ventureId) : null;
   const report = finalDoc?.data as { recommendation?: { decision: string; summary: string } } | undefined;
 
   return (
@@ -166,6 +168,10 @@ export default async function PanelPage({ params }: { params: Promise<{ ventureI
         <ProposedTasks ventureId={ventureId} phase={phaseNumber} members={memberOpts}
           items={(doc("proposed_tasks")?.data.items ?? []) as ProposedTask[]} source={doc("proposed_tasks")?.source ?? "auto"}
           existing={(phaseTasks ?? []).map((t) => ({ title: t.title, question_id: t.question_id }))} />
+      )}
+
+      {doubts && doubts.all.length > 0 && (
+        <DoubtReview ventureId={ventureId} phase={phaseNumber} items={doubts.byPhase.get(phaseNumber) ?? []} open={doubts.open} published={phase.status === "published"} />
       )}
 
       {phaseNumber === 1 && (phase.status === "consolidating" || phase.status === "published") && (

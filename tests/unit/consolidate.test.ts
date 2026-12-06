@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { doubtKey, mergeDoubtItems, openDoubts, prepDoubts, validDoubtAnswer, type DoubtItem } from "@/lib/doubts";
 import { blockTasks, buildAgenda, buildFindings, consolidateQuestion, gateReadiness, isOpenRow, mergePressReleases, needsTask, proposeTasks, summarizeBlocks, validDue, validOwner, type CAnswer } from "@/lib/consolidate";
 
 const people = [{ user_id: "a", name: "Ana" }, { user_id: "b", name: "Beto" }, { user_id: "c", name: "Ceci" }];
@@ -137,5 +138,29 @@ describe("comunicado consolidado sin IA", () => {
     expect(r.fields.headline).toBe("Compra en grupo y ahorra");
     expect(r.provenance.headline.contributors).toEqual(["Ana", "Beto"]);
     expect(r.provenance.problem.to_validate[0]).toMatchObject({ who: "Ana" });
+  });
+});
+
+describe("dudas de la Preparación", () => {
+  const sum = [{ block_id: "b", title: "Puntos", block_type: "unclear_points", responded: [], summary: "", coincidences: [], differences: [],
+    points: [
+      { text: "¿Cómo se cobra?", why: "ingresos", participants: ["Ana"], phase: 2, task_title: "", task_detail: "", methods: [] },
+      { text: "¿Quién entrega?", why: "", participants: ["Beto", "Ceci"], phase: null, task_title: "", task_detail: "", methods: [] },
+    ] }];
+  const item = (key: string, status: DoubtItem["status"]): DoubtItem => ({ key, text: key, raised_by: [], origin_phase: null, answer: "x", sources: [], status, notified: false });
+  it("una duda deja de estar abierta solo con una respuesta confirmada", () => {
+    const all = prepDoubts(sum);
+    expect(all.map((d) => d.raised_by)).toEqual([["Ana"], ["Beto", "Ceci"]]);
+    expect(openDoubts(all, [[item(doubtKey("¿Cómo se cobra?"), "confirmed")], [item(doubtKey("¿Quién entrega?"), "discarded")]]).map((d) => d.text)).toEqual(["¿Quién entrega?"]);
+  });
+  it("reconsolidar no pisa lo confirmado ni lo descartado", () => {
+    const merged = mergeDoubtItems([item("a", "confirmed"), item("b", "proposed"), item("c", "discarded")], [item("a", "proposed"), item("b", "proposed"), item("d", "proposed")]);
+    expect(merged.map((i) => `${i.key}:${i.status}`)).toEqual(["a:confirmed", "c:discarded", "b:proposed", "d:proposed"]);
+  });
+  it("solo se acepta una respuesta que cita una fuente real", () => {
+    const src = [{ id: "Q-1", label: "Fase 1 · cliente" }];
+    expect(validDoubtAnswer({ answer: "Comisión del 5 %", sources: ["Q-1", "X"] }, src)).toEqual(src);
+    expect(validDoubtAnswer({ answer: "Comisión del 5 %", sources: ["X"] }, src)).toBeNull();
+    expect(validDoubtAnswer({ answer: " ", sources: ["Q-1"] }, src)).toBeNull();
   });
 });

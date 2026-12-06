@@ -40,6 +40,11 @@ const TEMPLATES: Record<string, Tpl> = {
     lines: [`“${v.title}” ${v.late ? "venció" : "vence"} el ${v.due}${v.who ? ` (responsable: ${v.who})` : ""}.`, "Márcala como hecha con el resultado y un enlace o archivo como evidencia."],
     cta: "Ver tareas",
   }),
+  doubt_answered: (idea, _l, v) => ({
+    subject: `${idea}: respondimos una de tus dudas`,
+    lines: [`En la Preparación preguntaste: “${v.doubt}”`, `Respuesta (con lo acordado en ${phaseName(v.phase)}): ${v.answer}`, v.sources ? `Fuente: ${v.sources}.` : ""],
+    cta: "Ver el acta",
+  }),
   validation_round: (idea, _l, v) => ({
     subject: `${idea}: ronda de validación de ${phaseName(v.phase)}`,
     lines: [`Se abrió una ronda corta con ${v.n} pregunta(s) pendiente(s). Junto a cada una verás el resultado de sus tareas.`, `Responde antes de: ${v.due}.`, `Reunión de validación: ${v.meeting}.`],

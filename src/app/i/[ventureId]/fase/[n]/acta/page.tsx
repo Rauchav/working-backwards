@@ -57,6 +57,23 @@ export default async function MinutesPage({ params }: { params: Promise<{ ventur
         <ul className="list-disc pl-5 text-sm">{m.gate.map((g) => <li key={g.text}>{g.text}: {g.votes.join("; ") || "sin votos"}</li>)}</ul>
         {m.phase.forced_close && <p className="text-sm font-bold">Cierre forzado: {m.phase.close_reason}</p>}
       </section>
+      {m.doubts && (
+        <section className="break-inside-avoid">
+          <h2 className="text-lg font-black text-navy">Dudas de la Preparación</h2>
+          {m.doubts.answered.length === 0 ? <p className="text-sm">Ninguna respondida en esta fase.</p> : (
+            <ul className="mt-1 space-y-2 text-sm">
+              {m.doubts.answered.map((d) => (
+                <li key={d.text} className="rounded-lg border p-2">
+                  <p className="font-semibold">{d.text} <span className="font-normal text-muted-foreground">— planteada por {d.by}</span></p>
+                  <p><strong>Respuesta:</strong> {d.answer}</p>
+                  <p className="text-xs text-muted-foreground">Fuente: {d.source}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {m.doubts.open.length > 0 && <p className="mt-2 text-sm"><strong>Siguen abiertas ({m.doubts.open.length}):</strong> {m.doubts.open.map((d) => `${d.text} (${d.by})`).join(" · ")}</p>}
+        </section>
+      )}
       <section>
         <h2 className="text-lg font-black text-navy">Tareas</h2>
         <ul className="list-disc pl-5 text-sm">{m.tasks.map((t) => <li key={t.title}>{t.title} — {t.who || "sin responsable"} — {t.due || "sin fecha"} — {t.status}{t.methods && ` — medio: ${t.methods}`}</li>)}</ul>

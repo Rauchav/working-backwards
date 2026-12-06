@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { asData, structuredCall } from "./claude";
 import { BLOCK_TYPES, DECISIONS, PHASES } from "@/method/blueprint";
 import { filterReport, type Dossier, type FinalReport, type Source } from "@/lib/final-report-data";
+import { loadDoubts } from "@/lib/phase-data";
 
 export const REPORT_LABELS = [
   "Reunir acuerdos, tareas, votos y comunicado de todo el proceso",
@@ -83,7 +84,7 @@ export async function runReportStep(db: SupabaseClient, run: { id: string; ventu
     if (state.rest) {
       const report = {
         ...filterReport(d, { generated_at: new Date().toISOString(), mock: run.mock, claims: state.claims ?? [], ...state.rest }),
-        sources: d.sources.map(({ id, label }) => ({ id, label })), press_confirmed: d.pressConfirmed,
+        sources: d.sources.map(({ id, label }) => ({ id, label })), press_confirmed: d.pressConfirmed, doubts: d.doubts ?? [],
       };
       const { error } = await db.from("consolidated_docs").upsert(
         { venture_id: run.venture_id, phase_number: 5, round: run.round, kind: "final_report", data: report, source: "claude", updated_at: new Date().toISOString() },
@@ -127,6 +128,7 @@ function restPrompt(d: Dossier, claims: FinalReport["claims"]) {
 - recommendation: decision (GO, AJUSTAR o NO-GO) y summary (2 a 3 frases).
 - deliberation: pros (por qué sí), cons (por qué no), weighs_most (qué pesa más en la recomendación). Todo con sources.
 - adjust: si recomiendas AJUSTAR, change (qué cambiar) y validate (qué validar antes de volver a decidir); si no, listas vacías.
+Las dudas de la Preparación "SIN RESPUESTA" que sean importantes para la decisión son riesgos abiertos.
 Pesa más lo confirmado con fuente que las hipótesis; un cierre forzado o una puerta sin unanimidad es una señal a considerar.
 
 Verificación previa del comunicado:
@@ -184,9 +186,17 @@ async function buildDossier(db: SupabaseClient, v: string): Promise<Dossier> {
     const items = ((b.data as { items?: { title: string; summary: string }[] }).items ?? []).filter((x) => x.summary);
     items.forEach((x, i) => sources.push({ id: `B-${b.phase_number}-${i + 1}`, label: `Fase ${b.phase_number} · bloque ${x.title}`, text: x.summary.slice(0, 600) }));
   }
+  // doubts of the Preparation: answered (with the phase) or still open
+  const dq = await loadDoubts(db, v);
+  const answers = new Map([...dq.byPhase.entries()].flatMap(([ph, items]) => items.filter((i) => i.status === "confirmed").map((i) => [i.key, { ph, answer: i.answer }] as const)));
+  const doubts = dq.all.map((d) => ({ text: d.text, raised_by: d.raised_by, answer: answers.get(d.key)?.answer ?? null, phase: answers.get(d.key)?.ph ?? null }));
+  doubts.forEach((d, i) => sources.push({
+    id: `D-${i + 1}`, label: `Duda de la Preparación · ${d.text.slice(0, 100)}`,
+    text: d.answer ? `respondida en la Fase ${d.phase}: ${d.answer}` : `SIN RESPUESTA (planteada por ${d.raised_by.join(", ")})`,
+  }));
   const v1 = (prs ?? []).find((p) => p.source === "human") ?? prs?.[0];
   const fields = ((v1?.data as { fields?: Record<string, string> })?.fields ?? {}) as Record<string, string>;
   const keys = BLOCK_TYPES.press_release.fields!.map((f) => f.key);
   const press = Object.fromEntries(keys.filter((k) => fields[k]?.trim()).map((k) => [k, fields[k].trim()]));
-  return { sources, press, pressConfirmed: v1?.source === "human" };
+  return { sources, press, pressConfirmed: v1?.source === "human", doubts };
 }

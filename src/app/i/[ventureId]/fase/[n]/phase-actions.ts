@@ -9,6 +9,7 @@ import { REVIEW_CHECKLIST } from "@/lib/consolidate";
 import { fmtDate } from "@/lib/venture";
 import { validateNextPhase, validateRound } from "@/lib/schedule";
 import { taskDoneError } from "@/lib/validation";
+import type { DoubtItem } from "@/lib/doubts";
 import { PHASES, onlyMethods, type ConsolidationState } from "@/method/blueprint";
 
 async function ctx(ventureId: string) {
@@ -94,6 +95,7 @@ export async function publishMatrix(ventureId: string, phase: number): Promise<A
     const { data: ph } = await supabase.from("venture_phases").select("meeting_at").eq("venture_id", ventureId).eq("phase_number", phase).single();
     const { data: v } = await supabase.from("ventures").select("video_link").eq("id", ventureId).single();
     await notify.toAll(ventureId, "matrix_published", { phase, meeting: ph?.meeting_at ? fmtDate(ph.meeting_at, "UTC") + " UTC" : "", video: v?.video_link ?? "" }, `/fase/${phase}/matriz`);
+    await sendDoubtAnswers(supabase, ventureId, phase);
   }
   refresh(ventureId);
   return friendly(error);
@@ -250,6 +252,48 @@ export async function savePressReleaseV1(ventureId: string, data: unknown): Prom
     { venture_id: ventureId, phase_number: 1, round: ph?.round ?? 1, kind: "press_release_v1", data, source: "human", confirmed_by: user.id, confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() },
     { onConflict: "venture_id,phase_number,round,kind" },
   );
+  refresh(ventureId);
+  return friendly(error);
+}
+
+// ───────── doubts of the Preparation answered along the way ─────────
+type Db = Awaited<ReturnType<typeof createClient>>;
+async function doubtDoc(supabase: Db, ventureId: string, phase: number) {
+  const { data } = await supabase.from("consolidated_docs").select("round, data").eq("venture_id", ventureId).eq("phase_number", phase)
+    .eq("kind", "doubt_answers").order("round", { ascending: false }).limit(1).maybeSingle();
+  return data ? { round: data.round as number, items: ((data.data as { items?: DoubtItem[] }).items ?? []) } : null;
+}
+const saveDoubts = (supabase: Db, ventureId: string, phase: number, round: number, items: DoubtItem[], userId?: string) =>
+  supabase.from("consolidated_docs").update({
+    data: { items }, updated_at: new Date().toISOString(), ...(userId ? { source: "human", confirmed_by: userId, confirmed_at: new Date().toISOString() } : {}),
+  }).eq("venture_id", ventureId).eq("phase_number", phase).eq("round", round).eq("kind", "doubt_answers").select("id");
+
+/** Emails each confirmed answer to whoever raised the doubt, once, and only after the matrix is published (blind rule). */
+async function sendDoubtAnswers(supabase: Db, ventureId: string, phase: number) {
+  const doc = await doubtDoc(supabase, ventureId, phase);
+  const { data: ph } = await supabase.from("venture_phases").select("status").eq("venture_id", ventureId).eq("phase_number", phase).single();
+  if (!doc || (ph?.status !== "published" && ph?.status !== "closed")) return;
+  const pending = doc.items.filter((i) => i.status === "confirmed" && !i.notified);
+  if (!pending.length) return;
+  const { data: members } = await supabase.from("venture_members").select("user_id, full_name").eq("venture_id", ventureId).eq("status", "active");
+  for (const i of pending) {
+    const to = (members ?? []).filter((m) => i.raised_by.includes(m.full_name ?? "")).map((m) => m.user_id);
+    if (to.length) await notify.toUsers(ventureId, to, "doubt_answered", { phase, doubt: i.text, answer: i.answer, sources: i.sources.map((s) => s.label).join(" · ") }, `/fase/${phase}/acta`);
+  }
+  await saveDoubts(supabase, ventureId, phase, doc.round, doc.items.map((i) => (pending.includes(i) ? { ...i, notified: true } : i)));
+}
+
+/** The Consolidator confirms (optionally editing the answer) or discards Claude's proposed answer to a doubt. */
+export async function reviewDoubt(ventureId: string, phase: number, key: string, status: "confirmed" | "discarded", answer?: string): Promise<ActionResult> {
+  const { supabase, user, role } = await ctx(ventureId);
+  if (role !== "consolidator") return { ok: false, error: "Solo el Consolidador confirma respuestas." };
+  if (status === "confirmed" && !answer?.trim()) return { ok: false, error: "Escribe la respuesta." };
+  const doc = await doubtDoc(supabase, ventureId, phase);
+  if (!doc?.items.some((i) => i.key === key)) return { ok: false, error: "No se encontró la duda." };
+  const items = doc.items.map((i) => (i.key === key ? { ...i, status, answer: answer?.trim() || i.answer } : i));
+  const { data, error } = await saveDoubts(supabase, ventureId, phase, doc.round, items, user.id);
+  if (!error && !data?.length) return { ok: false, error: "No tienes permiso para editar en esta etapa." };
+  if (!error && status === "confirmed") await sendDoubtAnswers(supabase, ventureId, phase);
   refresh(ventureId);
   return friendly(error);
 }

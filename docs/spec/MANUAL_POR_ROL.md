@@ -60,6 +60,12 @@ Cuando vence la fecha o todos enviaron:
 - **Facilitador:** confirma que todas las tareas tengan responsable y fecha.
 - **Socios:** revisan **Mis tareas** y entregan antes de la fecha. Una tarea se marca "hecha" solo con el **resultado** (qué encontró) y un enlace o archivo como **evidencia**. El aviso diario recuerda las tareas que vencen en 2 días o ya vencieron (al responsable y al Consolidador).
 
+### Dudas de la Preparación (se responden en el camino)
+- En cada consolidación (Fase 1 en adelante), Claude revisa las dudas que siguen abiertas y propone una respuesta **solo** para las que los datos ya acordados o validados responden (acuerdos, preguntas donde todos coinciden y tareas hechas con su resultado), citando la fuente. Si no puede citar, la duda sigue abierta.
+- El **Consolidador** confirma (puede editar) o marca "Aún no se puede responder" en su panel.
+- Al confirmar, quien planteó la duda recibe un **correo** con la duda, la respuesta y la fuente (si la matriz aún no está publicada, al publicarla).
+- El **acta** de cada fase incluye las dudas respondidas en esa fase y las que siguen abiertas; el **informe final** trae el balance completo y trata las dudas importantes sin respuesta como riesgo abierto.
+
 ### Ronda de validación
 - Cada socio ve, junto a cada pregunta, el **resultado y la evidencia de las tareas relacionadas** y vuelve a responder.
 - Al consolidar la ronda, Claude recibe esos resultados y propone si la pregunta quedó resuelta (acuerdo candidato) o si genera nuevas tareas.

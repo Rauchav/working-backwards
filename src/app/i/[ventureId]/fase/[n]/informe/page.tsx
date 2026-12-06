@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { getVentureContext } from "@/lib/venture";
-import type { FinalReport } from "@/lib/final-report-data";
+import type { DoubtSummary, FinalReport } from "@/lib/final-report-data";
 import { PrintButton } from "../acta/print-button";
 
-type Doc = FinalReport & { sources?: { id: string; label: string }[]; press_confirmed?: boolean };
+type Doc = FinalReport & { sources?: { id: string; label: string }[]; press_confirmed?: boolean; doubts?: DoubtSummary[] };
 const VERDICT = { confirmado: "[confirmado con fuente]", solo_hipotesis: "[solo hipótesis]", sin_dato: "[sin dato]" } as const;
 const REAL = { si: "realista", dudoso: "dudoso", no: "poco realista" } as const;
 
@@ -58,6 +58,17 @@ export default async function FinalReportPage({ params }: { params: Promise<{ ve
         <List title="Por qué no" items={r.deliberation.cons} />
         {r.deliberation.weighs_most.text && <p className="text-sm"><strong>Qué pesa más:</strong> {r.deliberation.weighs_most.text}<Src ids={r.deliberation.weighs_most.sources} /></p>}
       </section>
+      {!!r.doubts?.length && (
+        <section className="break-inside-avoid">
+          <h2 className="text-lg font-black text-navy">Dudas de la Preparación ({r.doubts.filter((d) => d.answer).length} de {r.doubts.length} respondidas)</h2>
+          <ul className="mt-1 space-y-1 text-sm">
+            {r.doubts.map((d, i) => (
+              <li key={i}><strong>{d.text}</strong> <span className="text-muted-foreground">— {d.raised_by.join(", ")}</span><br />
+                {d.answer ? <>Respuesta (Fase {d.phase}): {d.answer}</> : <span className="text-orange">Sin respuesta: riesgo abierto.</span>}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {r.recommendation.decision === "AJUSTAR" && (
         <section className="space-y-2">
           <h2 className="text-lg font-black text-navy">4. Si es AJUSTAR</h2>
